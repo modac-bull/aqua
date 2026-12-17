@@ -2,7 +2,7 @@
 
 실사형 담수 어항을 꾸미고, 물고기가 그 공간에서 살아가는 모습을 감상하는 데스크톱 웹 게임.
 
-**현재 단계**  [M0 · P-001 Vite 초기화](tasks/prototype/M0.md)를 완료했다. React 진입점과 개발·검사 환경을 구성했다. 다음 작업은 P-002 Canvas와 디버그 환경이다.
+**현재 단계**  [M0 · P-001과 P-002](tasks/prototype/M0.md)를 완료했다. [테스트 장면](qa/captures/m0.png)은 외부 에셋 없이 조명을 받은 매듭과 구를 그린다. 어항과 생물, 게임 상태, 저장 기능은 아직 구현하지 않았다.
 
 ## 처음 시작하기
 
@@ -13,20 +13,22 @@ npm ci
 npm run dev
 ```
 
-[개발 서버](http://127.0.0.1:5173/)에서 React 진입점을 확인한다. 3D 테스트 장면은 P-002에서 추가한다.
+[기본 화면](http://127.0.0.1:5173/)에서 브라우저 창의 크기를 바꿔 두 도형이 함께 들어오는지 확인한다. 개발 서버에서만 [프레임 표시](http://127.0.0.1:5173/?debug)를 켤 수 있다. 숫자는 장면을 그린 누적 횟수다. 정지 화면은 다시 그릴 필요가 생길 때까지 값이 유지된다.
 
 ## 검사
 
 ```sh
+npx playwright install chromium --only-shell
 npm run typecheck
 npm run lint
 npm run test
 npm run build
+npm run test:e2e
 ```
 
-빌드 결과를 직접 보려면 `npm run preview`를 실행한다. Playwright 브라우저 검사는 P-002에서 장면과 함께 추가한다.
+`npm run test:e2e`는 프로덕션 빌드를 다시 생성하고 개발 서버(5173)와 미리보기 서버(4174)에서 Chromium으로 검사한다. 로컬에서 실행 중인 개발 서버는 재사용한다. 캡처는 `test-results/` 아래 환경별 폴더에 `m0.png`로 저장한다. 빌드 결과를 직접 보려면 `npm run preview`를 실행한다.
 
-Vite와 React 플러그인은 개발 서버와 빌드를, React와 React DOM은 화면 출력을 담당한다. Three.js와 React Three Fiber는 3D 출력용, Drei는 R3F 보조 구성요소 모음으로 설치했다. TypeScript와 타입 선언은 정적 검사에, ESLint와 TypeScript·React Hooks 규칙은 코드 검사에 사용한다. Vitest는 장면 맞춤 계산을, Playwright는 브라우저 출력을 검증한다.
+Vite와 React 플러그인은 개발 서버와 빌드를, React와 React DOM은 화면과 오류 안내를 담당한다. Three.js와 React Three Fiber는 3D 출력에 사용한다. Drei는 M0 명세에 따라 설치한 R3F 보조 구성요소 모음이며 현재 장면에서는 불러오지 않는다. TypeScript와 타입 선언은 정적 검사에, ESLint와 TypeScript·React Hooks 규칙은 코드 검사에 사용한다. Vitest는 장면 맞춤 계산을, Playwright는 브라우저 출력을 검증한다.
 
 [진행표](tasks/README.md)에서 결과와 다음 작업을 확인한다. 다음 세션에서는 [인수인계](docs/07-codex-handoff.md)의 이어가기 요청을 쓴다.
 

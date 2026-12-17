@@ -4,6 +4,7 @@
 
 | ID 또는 그룹 | 용도 | 확보안 | 원본·제작자 | 사용 조건·표기 | 상태 |
 |---|---|---|---|---|---|
+| M0 테스트 매듭·구 | 조명·렌더 검증 | 실행 시 생성 | [TestScene](../src/scene/TestScene.tsx) · Three.js 기본 지오메트리 | 외부 모델·텍스처 없음 | 임시, 실사 품질 판정 보류 |
 | tank, terrain | 수조·지면 | 절차 생성 | — | — | 예정 |
 | rock-a, wood-a | 돌·유목 | 기존 모델과 Blender | — | — | 미확보 |
 | carpet-a, stem-a, anubias-a | 수초 3종 | 기존 모델·AI 초벌·Blender | — | — | 미확보 |
