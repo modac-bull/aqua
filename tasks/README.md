@@ -1,6 +1,14 @@
 # 작업 진행표
 
-**M2 · P-005와 P-006 완료**. 다음 작업은 [M3 · P-007 유리와 물의 투명도](prototype/M3.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+**M3 · P-007 유리와 물의 투명도 완료**. 다음 작업은 [P-008 잔물결·카스틱](prototype/M3.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+
+### P-007 검증 기록 · 2026-12-17
+
+- [P-006](../qa/captures/p006-1280x720.png)과 같은 [프로덕션 정면](../qa/captures/p007-1280x720.png)을 유지했다. 돌·유목·수초는 기존 시제품 GLB다. 개발 서버에서만 [반투명 구](../src/scene/TransparencyProbe.tsx)를 수면 아래 2mm까지 올려 이동했다. 유리와 물은 개별로 끌 수 있다.
+- 기존 정렬에서는 구가 수조 중앙을 지나면서 물보다 늦게 그려졌다. [수조](../src/scene/Tank.tsx)에서 후면·측면 유리 → 수면 → 수중 시험체 → 물의 전면 색층 → 전면 유리 순서로 고정했다. 투명 재질은 깊이를 검사하되 깊이 버퍼에 기록하지 않는다.
+- Chromium 160 개발 화면 1280×720, DPR 1, X=0, Y=312mm, Z=132mm에서 어두운 배경 [수정 전](../qa/captures/p007-dark-before.png)·[수정 후](../qa/captures/p007-dark-after.png)와 밝은 배경 [수정 전](../qa/captures/p007-light-before.png)·[수정 후](../qa/captures/p007-light-after.png)를 비교했다. 각 배경에서 Z가 −132, −66, 0, 66, 132mm일 때 실제 그리기 순서와 시험체 픽셀을 검사했다. 구가 사라지거나 유리 앞으로 나오지 않았다. 프로덕션에서는 개발 설정이 적용되지 않았다.
+- Chrome 159 헤드리스 DPR 2와 자동화용 WebKit 27.2 DPR 1에서도 두 배경의 뒤·중앙·앞에서 합성 순서와 시험체 표시를 확인했다. [단일 프레임 비교](../qa/performance.md)에서 유리와 물을 모두 켜면 수정 전후 각각 124회 그렸다.
+- `npm run typecheck`, `npm run lint`, `npm run test`(48건), `npm run build`, `npm run test:e2e`(14건) 모두 종료 코드 0. Safari 26.5는 원격 자동화가 꺼져 있어 실기기 미검증이다. 장시간 성능과 실제 물고기 지느러미는 미검증이며 기존 Vite 번들 크기와 `THREE.Clock`, 헤드리스 `ReadPixels` 경고가 남아 있다.
 
 ### P-006 검증 기록 · 2026-12-17
 
@@ -47,7 +55,7 @@
 | [P-004](prototype/M1.md) | 조명과 카메라 | 완료 | [스튜디오](../src/scene/Studio.tsx) 적용. [브라우저 검사](../tests/e2e/scene.spec.ts)로 세 화면 비율에서 수조 전체·여백과 드래그 중·후 정면 고정 확인. 다음 P-005 |
 | [P-005](prototype/M2.md) | 지형·재질 | 완료 | [격자·보간 검사](../src/domain/tank/terrain.test.ts), [메시 높이·경계 검사](../src/app/terrain.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [모래길과 소일](../qa/captures/p005-1280x720.png) 확인. 다음 P-006 |
 | [P-006](prototype/M2.md) | 모델 로딩·배치 | 완료 | [GLB 및 부착 검사](../src/app/scenery.test.ts)와 [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [시제품 93개 배치](../qa/captures/p006-1280x720.png) 재현, 유목 누락 시 대체·진단 확인. 다음 P-007 |
-| [P-007](prototype/M3.md) | 유리와 물의 투명도 | 대기 | — |
+| [P-007](prototype/M3.md) | 유리와 물의 투명도 | 완료 | [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [어두운 배경](../qa/captures/p007-dark-after.png)과 [밝은 배경](../qa/captures/p007-light-after.png)에서 다섯 깊이의 시험체 표시와 유리 합성 순서 확인. 다음 P-008 |
 | [P-008](prototype/M3.md) | 잔물결·카스틱 | 대기 | — |
 | [P-009](prototype/M3.md) | 수중 거리와 기포 | 대기 | — |
 | [P-010](prototype/M4.md) | 유영 애니메이션 | 대기 | — |

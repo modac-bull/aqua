@@ -81,9 +81,10 @@ export function Scenery({ placements, catalog }: SceneryProps) {
       void loadModel(assetId, catalog[assetId], controller.signal).then(model => {
         if (!model) return
         if (controller.signal.aborted) return disposeModel(model)
-        // 같은 깊이에 놓인 표면은 다운로드가 끝난 순서와 무관하게 그린다.
-        model.renderOrder = order + 1
         model.traverse(node => {
+          if (!(node instanceof Mesh)) return
+          // 그룹 순서를 바꾸면 반투명 자식까지 물과 전면 유리보다 늦게 그려진다.
+          if (!Array.isArray(node.material) && !node.material.transparent) node.renderOrder = order + 1
           node.castShadow = assetId === 'wood-a' || assetId === 'rock-a'
           node.receiveShadow = true
         })

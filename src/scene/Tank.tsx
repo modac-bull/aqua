@@ -4,7 +4,12 @@ import type { TankBounds } from '../domain/tank/dimensions'
 export const glass = 0.006
 const rim = 0.001
 
-export function Tank({ bounds }: { bounds: TankBounds }) {
+// 정면 카메라가 수면 아래에 있다. 수조 내부(기본 순서 0)는 수면 앞, 물의 전면 색층 뒤에 그린다.
+const order = { back: -3, side: -2, surface: -1, water: 1, front: 2, rim: 3 }
+
+type TankProps = { bounds: TankBounds, showGlass?: boolean, showWater?: boolean }
+
+export function Tank({ bounds, showGlass = true, showWater = true }: TankProps) {
   const { left, right, back, front, bottom, top, surface } = bounds
   const width = right - left
   const depth = front - back
@@ -12,7 +17,7 @@ export function Tank({ bounds }: { bounds: TankBounds }) {
 
   return (
     <group>
-      <mesh name="bottom" position={[0, bottom - glass / 2, 0]}>
+      <mesh name="bottom" visible={showGlass} position={[0, bottom - glass / 2, 0]}>
         <boxGeometry args={[outerWidth, glass, depth + glass * 2]} />
         <meshBasicMaterial toneMapped={false}>
           <GradientTexture
@@ -22,20 +27,20 @@ export function Tank({ bounds }: { bounds: TankBounds }) {
         </meshBasicMaterial>
       </mesh>
       {[left - glass / 2, right + glass / 2].map(x => (
-        <group key={x} position={[x, top / 2, 0]}>
-          <mesh>
+        <group key={x} visible={showGlass} position={[x, top / 2, 0]}>
+          <mesh name="side-glass" renderOrder={order.side}>
             <boxGeometry args={[glass, top, depth]} />
             <meshStandardMaterial transparent opacity={0.26} depthWrite={false}>
               <GradientTexture stops={[0, 0.25, 1]} colors={['#ccf0e8', '#99bcaa', '#1e3632']} />
             </meshStandardMaterial>
           </mesh>
-          <mesh position={[0, (top - rim) / 2, 0]}>
+          <mesh position={[0, (top - rim) / 2, 0]} renderOrder={order.side}>
             <boxGeometry args={[glass, rim, depth]} />
-            <meshBasicMaterial color="#a1c7b9" transparent opacity={0.35} />
+            <meshBasicMaterial color="#a1c7b9" transparent opacity={0.35} depthWrite={false} />
           </mesh>
-          <mesh position={[0, 0, back]}>
+          <mesh position={[0, 0, back]} renderOrder={order.back}>
             <planeGeometry args={[glass, top]} />
-            <meshBasicMaterial color="#15231e" transparent opacity={0.75} />
+            <meshBasicMaterial color="#15231e" transparent opacity={0.75} depthWrite={false} />
           </mesh>
           <mesh name="glass-edge" position={[0, 0, front]} rotation={[0, 0, Math.sign(x) * Math.PI / 2]}>
             <planeGeometry args={[top, glass]} />
@@ -49,18 +54,22 @@ export function Tank({ bounds }: { bounds: TankBounds }) {
         </group>
       ))}
       {[back - glass / 2, front + glass / 2].map(z => (
-        <group key={z} position={[0, 0, z]}>
-          <mesh position={[0, top / 2, 0]}>
+        <group key={z} visible={showGlass} position={[0, 0, z]}>
+          <mesh
+            name={z > 0 ? 'front-glass' : 'back-glass'}
+            renderOrder={z > 0 ? order.front : order.back}
+            position={[0, top / 2, 0]}
+          >
             <boxGeometry args={[outerWidth, top, glass]} />
             <meshStandardMaterial color="#d7ede2" transparent opacity={0.04} depthWrite={false} />
           </mesh>
-          <mesh position={[0, top - rim / 2, 0]}>
+          <mesh position={[0, top - rim / 2, 0]} renderOrder={z > 0 ? order.rim : order.back}>
             <boxGeometry args={[outerWidth, rim, glass]} />
-            <meshBasicMaterial color="#cbe8db" transparent opacity={z > 0 ? 0.8 : 0.28} />
+            <meshBasicMaterial color="#cbe8db" transparent opacity={z > 0 ? 0.8 : 0.28} depthWrite={false} />
           </mesh>
         </group>
       ))}
-      <mesh name="water" position={[0, surface / 2, 0]}>
+      <mesh name="water" visible={showWater} renderOrder={order.water} position={[0, surface / 2, 0]}>
         <boxGeometry args={[width, surface, depth]} />
         <meshBasicMaterial transparent opacity={0.43} depthWrite={false} toneMapped={false}>
           <GradientTexture
@@ -70,7 +79,10 @@ export function Tank({ bounds }: { bounds: TankBounds }) {
           />
         </meshBasicMaterial>
       </mesh>
-      <mesh name="surface" position={[0, surface, 0]} rotation={[Math.PI / 2, 0, 0]}>
+      <mesh
+        name="surface" visible={showWater} renderOrder={order.surface}
+        position={[0, surface, 0]} rotation={[Math.PI / 2, 0, 0]}
+      >
         <planeGeometry args={[width, depth]} />
         <meshBasicMaterial transparent opacity={0.86} depthWrite={false} toneMapped={false}>
           <GradientTexture

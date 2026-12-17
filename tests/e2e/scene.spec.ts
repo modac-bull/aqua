@@ -114,7 +114,7 @@ test('창 비율과 드래그에 관계없이 수조와 소일 사이 모래길�
       await page.setViewportSize({ width, height })
       await checkScene(canvas, width, height)
       await expect(page.locator('output')).toHaveCount(0)
-      const before = await canvas.screenshot({ path: info.outputPath(`p006-${width}x${height}.png`) })
+      const before = await canvas.screenshot({ path: info.outputPath(`p007-${width}x${height}.png`) })
 
       await page.mouse.move(width * 0.35, height * 0.42)
       await page.mouse.down()
@@ -124,6 +124,69 @@ test('창 비율과 드래그에 관계없이 수조와 소일 사이 모래길�
       expect(during.equals(before), '드래그 중 정면 고정').toBe(true)
       expect((await canvas.screenshot()).equals(before), '드래그 종료 후 정면 고정').toBe(true)
     })
+  }
+})
+
+test('반투명 시험체는 개발 화면에서만 물과 전면 유리 뒤에 보인다', async ({ page }, info) => {
+  const canvas = page.locator('canvas')
+  if (info.project.name === 'production') {
+    await page.goto('/?probe=light&glass=off&water=off')
+    await waitForModels(page)
+    expect(await page.evaluate(() => !!window.observedScene?.getObjectByName('transparency-probe'))).toBe(false)
+    await checkScene(canvas, 1280, 720)
+    return
+  }
+
+  for (const background of ['dark', 'light']) {
+    await page.goto('/?probe=' + background)
+    await waitForModels(page)
+    const order = ['back-glass', 'surface', 'transparency-probe', 'water', 'front-glass']
+    const frame = await page.evaluateHandle(names => {
+      const scene = window.observedScene!
+      const result = { order: [] as string[], z: NaN }
+      scene.onBeforeRender = () => { result.order.length = 0 }
+      for (const name of names) {
+        const mesh = scene.getObjectByName(name)!
+        mesh.onBeforeRender = () => {
+          result.order.push(name)
+          if (name === 'transparency-probe') result.z = mesh.position.z
+        }
+      }
+      return result
+    }, order)
+
+    // 끝에서 한 번 더 눌러도 시험체와 유리 사이에 2mm가 남는다.
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp')
+    for (const z of [-132, -66, 0, 66, 132]) {
+      if (z !== -132) await page.keyboard.press('ArrowDown')
+      await expect.poll(() => frame.jsonValue()).toEqual({ order, z: z / 1000 })
+      const png = await canvas.screenshot({ path: info.outputPath(`p007-${background}-${z}.png`) })
+      // 정면에서 지름 40~45px인 시험체가 수면 경계에 잘리지 않아야 한다.
+      const { visible, bright } = await canvas.evaluate(async (_, data) => {
+        const image = new Image()
+        image.src = 'data:image/png;base64,' + data
+        await image.decode()
+        const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')!
+        ctx.drawImage(image, 0, 0)
+        const pixels = ctx.getImageData(image.width / 2 - 30, 140, 60, 80).data
+        let count = 0
+        for (let i = 0; i < pixels.length; i += 4) {
+          if (pixels[i] > pixels[i + 1] + 20 && pixels[i] > pixels[i + 2] + 20) count++
+        }
+        return { visible: count, bright: ctx.getImageData(80, 120, 1, 1).data[1] > 140 }
+      }, png.toString('base64'))
+      expect(bright).toBe(background === 'light')
+      expect(visible).toBeGreaterThan(1100)
+    }
+    const position = () => page.evaluate(() => window.observedScene!.getObjectByName('transparency-probe')!.position.toArray())
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Shift+ArrowLeft')
+    expect(await position()).toEqual([0, 0.312, 0.132])
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft')
+    expect(await position()).toEqual([-0.282, 0.312, 0.132])
+    for (let i = 0; i < 9; i++) await page.keyboard.press('ArrowRight')
+    expect(await position()).toEqual([0.282, 0.312, 0.132])
+    await frame.dispose()
   }
 })
 

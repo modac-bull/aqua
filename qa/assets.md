@@ -5,7 +5,8 @@
 | ID 또는 그룹 | 용도 | 확보안 | 원본·제작자 | 사용 조건·표기 | 상태 |
 |---|---|---|---|---|---|
 | M0 테스트 매듭·구 | 조명·렌더 검증 | 실행 시 생성 | [M0 캡처](captures/m0.png) · Three.js 기본 지오메트리 | 외부 모델·텍스처 없음 | 임시, P-003에서 교체 |
-| tank, surface | 빈 수조와 수면 | 절차 생성 | [Tank](../src/scene/Tank.tsx) · Three.js 기본 지오메트리와 Drei 그라데이션 | 외부 모델·텍스처 없음 | P-003 형상 확인, 유리 6mm와 재질은 시각 검증용 |
+| tank, surface | 수조와 수면 | 절차 생성 | [Tank](../src/scene/Tank.tsx) · Three.js 기본 지오메트리와 Drei 그라데이션 | 외부 모델·텍스처 없음 | P-003 형상과 P-007 정면 합성 순서 확인, 유리 6mm와 재질은 시각 검증용 |
+| transparency-probe | 반투명 시험체 | 실행 시 생성 | [TransparencyProbe](../src/scene/TransparencyProbe.tsx) · Three.js 구 | 외부 모델·텍스처 없음 | P-007 개발 전용, 반지름 16mm, 불투명도 72% |
 | terrain | 소일 언덕·모래길 | 절차 생성 | [지형 격자](../src/presets/quietForest.ts) · [메시](../src/scene/terrainGeometry.ts) · [입자 텍스처](../src/scene/TerrainMesh.tsx) | 외부 모델·텍스처 없음 | P-005 정면 검증, 삼각형 17,152개와 256×256 텍스처 1장 |
 | rock-a, wood-a | 돌·유목 | 절차 제작 GLB | AQUA · Codex | 외부 모델·텍스처 없음 | P-006 시제품, 최종 검수 대기 |
 | carpet-a, stem-a, anubias-a | 수초 3종 | 절차 제작 GLB | AQUA · Codex | 외부 모델·텍스처 없음 | P-006 시제품, 최종 검수 대기 |

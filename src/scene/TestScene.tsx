@@ -5,8 +5,11 @@ import { Scenery, type SceneryProps } from './Scenery'
 import { Studio } from './Studio'
 import { Tank } from './Tank'
 import { TerrainMesh } from './TerrainMesh'
+import { TransparencyProbe } from './TransparencyProbe'
 
-const debug = import.meta.env.DEV && new URLSearchParams(location.search).has('debug')
+const settings = import.meta.env.DEV ? new URLSearchParams(location.search) : null
+const debug = settings?.has('debug')
+const probe = settings?.get('probe')
 
 type SceneProps = SceneryProps & { terrain: Terrain }
 
@@ -53,10 +56,15 @@ export class TestScene extends Component<SceneProps> {
             },
           } : undefined}
         >
-          <Studio tank={this.props.terrain.bounds} />
-          <Tank bounds={this.props.terrain.bounds} />
+          <Studio tank={this.props.terrain.bounds} bright={probe === 'light'} />
+          <Tank
+            bounds={this.props.terrain.bounds}
+            showGlass={settings?.get('glass') !== 'off'}
+            showWater={settings?.get('water') !== 'off'}
+          />
           <TerrainMesh terrain={this.props.terrain} />
           <Scenery placements={this.props.placements} catalog={this.props.catalog} />
+          {(probe === 'light' || probe === 'dark') && <TransparencyProbe tank={this.props.terrain.bounds} />}
         </Canvas>
         {debug && <label>렌더 프레임 <output ref={this.frames} /></label>}
       </>

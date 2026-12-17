@@ -9,7 +9,7 @@ const standHeight = 0.024
 const foot = 0.004
 const distance = 2
 
-export function Studio({ tank }: { tank: TankBounds }) {
+export function Studio({ tank, bright = false }: { tank: TankBounds, bright?: boolean }) {
   const size = useThree(state => state.size)
   const width = tank.right - tank.left + 2 * (glass + overhang)
   const depth = tank.front - tank.back + 2 * (glass + overhang)
@@ -37,7 +37,7 @@ export function Studio({ tank }: { tank: TankBounds }) {
         position={[0, floor - 0.004, -1.4]} scale={[12, 4.2, 1.8]}
         floor={1.6} segments={48} receiveShadow={false}
       >
-        <meshStandardMaterial color="#36423e" roughness={0.88} />
+        <meshStandardMaterial color={bright ? '#e8efe9' : '#36423e'} roughness={0.88} />
       </Backdrop>
       <Shadow position={[0, floor + 0.001, 0]} scale={[width * 1.42, depth * 1.7, 1]} colorStop={0.6} opacity={0.87} />
       <group position={[0, floor, 0]}>
