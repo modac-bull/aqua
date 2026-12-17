@@ -2,7 +2,7 @@
 
 실사형 담수 어항을 꾸미고, 물고기가 그 공간에서 살아가는 모습을 감상하는 데스크톱 웹 게임.
 
-**현재 단계**  [M1 · P-003 어항 모델](tasks/prototype/M1.md)까지 완료했다. [M0 테스트 장면](qa/captures/m0.png)을 [빈 유리 수조](qa/captures/p003.png)로 교체했다. 내부 폭·깊이·높이는 60×30×36cm, 수위는 33cm다. 다음 작업은 P-004 조명과 카메라다.
+**현재 단계**  [M1 · 수조와 스튜디오](tasks/prototype/M1.md)를 완료했다. [정면 장면](qa/captures/p004-1280x720.png)에는 회녹색 무한 배경과 낮은 받침대, 빈 유리 수조가 있다. 수조 내부 폭·깊이·높이는 60×30×36cm, 수위는 33cm다. 다음 작업은 [P-005 지형·재질](tasks/prototype/M2.md)이다.
 
 ## 처음 시작하기
 
@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-[기본 화면](http://127.0.0.1:5173/)에서 양쪽 유리 모서리와 상단에서 3cm 아래인 수면을 확인한다. 개발 서버에서만 [프레임 표시](http://127.0.0.1:5173/?debug)를 켤 수 있다. 숫자는 장면을 그린 누적 횟수다. 정지 화면은 다시 그릴 필요가 생길 때까지 값이 유지된다.
+[기본 화면](http://127.0.0.1:5173/)에서 창 크기를 바꿔도 수조 전체와 받침대가 보인다. 드래그해도 정면 시점이 유지된다. 개발 서버에서만 [프레임 표시](http://127.0.0.1:5173/?debug)를 켤 수 있다. 숫자는 장면을 그린 누적 횟수다. 정지 화면은 다시 그릴 필요가 생길 때까지 값이 유지된다.
 
 ## 검사
 
@@ -26,9 +26,9 @@ npm run build
 npm run test:e2e
 ```
 
-`npm run test:e2e`는 프로덕션 빌드를 다시 생성하고 개발 서버(5173)와 미리보기 서버(4174)에서 Chromium으로 검사한다. 로컬에서 실행 중인 개발 서버는 재사용한다. 캡처는 `test-results/` 아래 환경별 폴더에 `p003.png`로 저장한다. 빌드 결과를 직접 보려면 `npm run preview`를 실행한다.
+`npm run test:e2e`는 프로덕션 빌드를 다시 생성하고 개발 서버(5173)와 미리보기 서버(4174)에서 Chromium으로 검사한다. 로컬에서 실행 중인 개발 서버는 재사용한다. 16대9, 4대3, 세로 창의 캡처를 `test-results/` 아래 환경별 폴더에 `p004-*.png`로 저장한다. 빌드 결과를 직접 보려면 `npm run preview`를 실행한다.
 
-Vite와 React 플러그인은 개발 서버와 빌드를, React와 React DOM은 화면과 오류 안내를 담당한다. Three.js와 React Three Fiber는 3D 출력에, Drei는 수조의 그라데이션과 정면 투시에 사용한다. TypeScript와 타입 선언은 정적 검사에, ESLint와 TypeScript·React Hooks 규칙은 코드 검사에 사용한다. Vitest는 수조 경계와 장면 맞춤 계산을, Playwright는 브라우저 출력을 검증한다.
+Vite와 React 플러그인은 개발 서버와 빌드를, React와 React DOM은 화면과 오류 안내를 담당한다. Three.js와 React Three Fiber는 3D 출력에, Drei는 수조의 그라데이션, 정면 투시, 배경과 받침대에 사용한다. TypeScript와 타입 선언은 정적 검사에, ESLint와 TypeScript·React Hooks 규칙은 코드 검사에 사용한다. Vitest는 수조 경계와 장면 맞춤 계산을, Playwright는 브라우저 출력을 검증한다.
 
 [진행표](tasks/README.md)에서 결과와 다음 작업을 확인한다. 다음 세션에서는 [인수인계](docs/07-codex-handoff.md)의 이어가기 요청을 쓴다.
 

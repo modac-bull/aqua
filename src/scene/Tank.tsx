@@ -1,7 +1,7 @@
 import { GradientTexture, GradientType } from '@react-three/drei'
 import type { TankBounds } from '../domain/tank/dimensions'
 
-const glass = 0.006
+export const glass = 0.006
 const rim = 0.001
 
 export function Tank({ bounds }: { bounds: TankBounds }) {

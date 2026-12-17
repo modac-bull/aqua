@@ -1,6 +1,13 @@
 # 작업 진행표
 
-**M1 · P-003 완료**. 다음 작업은 [M1 · P-004 조명과 카메라](prototype/M1.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+**M1 · P-003과 P-004 완료**. 다음 작업은 [M2 · P-005 지형·재질](prototype/M2.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+
+### P-004 검증 기록 · 2026-12-17
+
+- [P-003 정면](../qa/captures/p003.png)과 같은 1280×720에서 [스튜디오 적용 후](../qa/captures/p004-1280x720.png)를 비교했다. 기존 수조 치수와 수위를 유지하고 중립 상단광, 보조 환경광, 회녹색 무한 배경과 높이 24mm 받침대를 적용했다. 외부 모델 없이 [절차 생성](../src/scene/Studio.tsx)했으며 받침대 그림자는 정적이다.
+- Chromium 160에서 개발·프로덕션 각각 [16대9](../qa/captures/p004-1280x720.png), [4대3](../qa/captures/p004-960x720.png), [세로](../qa/captures/p004-480x800.png)로 창 크기를 변경했다. 유리 네 변과 받침대 아래 여백을 확인했고, 각 크기에서 드래그 전·중·후 캡처가 일치했다. 링크는 프로덕션 DPR 1 기준이다.
+- Chrome 159 헤드리스에서도 DPR 2로 같은 세 크기와 390×844에서 정면 고정과 여백을 확인했다. Safari 실기기와 장시간 성능은 미검증이다. 빈 수조 기준이므로 수중 풍경을 추가한 뒤 조명을 다시 살펴본다.
+- `npm run typecheck`, `npm run lint`, `npm run test`(15건), `npm run build`, `npm run test:e2e`(8건) 모두 종료 코드 0. 브라우저 콘솔 오류는 없었다. 기존 Vite 번들 크기와 `THREE.Clock` 경고는 남아 있다.
 
 ### P-003 검증 기록 · 2026-12-17
 
@@ -22,7 +29,7 @@
 | [P-001](prototype/M0.md) | Vite 초기화 | 완료 | `npm run typecheck`, `lint`, `test`([단위 7건](../src/scene/fitScale.test.ts)), `build` 모두 종료 코드 0. 기획·계약 원본 유지. 다음 P-002 |
 | [P-002](prototype/M0.md) | Canvas와 디버그 환경 | 완료 | `npm run test:e2e` [8건](../tests/e2e/scene.spec.ts) 통과. 실제 출력·리사이즈·개발 전용 프레임·미지원 안내·콘솔과 [캡처](../qa/captures/m0.png) 확인. 다음 P-003 |
 | [P-003](prototype/M1.md) | 어항 모델 | 완료 | [좌표·수위 검사](../src/presets/quietForest.test.ts)와 [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [정면 캡처](../qa/captures/p003.png)에서 양쪽 모서리·수면 확인. 다음 P-004 |
-| [P-004](prototype/M1.md) | 조명과 카메라 | 대기 | — |
+| [P-004](prototype/M1.md) | 조명과 카메라 | 완료 | [스튜디오](../src/scene/Studio.tsx) 적용. [브라우저 검사](../tests/e2e/scene.spec.ts)로 세 화면 비율에서 수조 전체·여백과 드래그 중·후 정면 고정 확인. 다음 P-005 |
 | [P-005](prototype/M2.md) | 지형·재질 | 대기 | — |
 | [P-006](prototype/M2.md) | 모델 로딩·배치 | 대기 | — |
 | [P-007](prototype/M3.md) | 유리와 물의 투명도 | 대기 | — |

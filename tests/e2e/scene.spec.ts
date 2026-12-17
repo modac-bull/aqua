@@ -18,7 +18,7 @@ async function checkScene(canvas: Locator, width: number, height: number) {
   await expect(canvas).toHaveCSS('width', `${width}px`)
   await expect(canvas).toHaveCSS('height', `${height}px`)
 
-  // 화면 중앙을 가로·세로로 훑어 전면 유리의 양 끝과 수면 반사선을 찾는다.
+  // 중앙을 가로·세로로 훑어 유리의 네 변, 수면 반사선, 받침대 아래의 어두운 발을 찾는다.
   await expect.poll(async () => {
     const png = await canvas.screenshot()
     return canvas.evaluate(async (_, data) => {
@@ -35,26 +35,39 @@ async function checkScene(canvas: Locator, width: number, height: number) {
       const right = width - 1 - row.reverse().findIndex(g => g > 145)
       const rim = column.findIndex(g => g > 115)
       const surface = column.findIndex((g, y) => y > rim + 4 && g > 155)
+      const foot = column.findIndex((g, y) => y > height / 2 && g < 18)
+      const bottom = height - 1 - column.reverse().findIndex(g => g > 115)
 
       // 60cm 폭에 대한 3cm 여백의 비율을 확인하고 유리 두께와 픽셀 반올림을 허용한다.
       return {
-        left: left > 0 && left < width / 4,
-        right: right > width * 3 / 4 && right < width - 1,
-        gap: rim > 0 && Math.abs(surface - rim - (right - left) * 3 / 60) < 3,
+        sides: left > width * 0.05 && right < width * 0.95 && right - left > width / 2,
+        centered: Math.abs(left + right + 1 - width) <= 3 && Math.abs(rim + bottom + 1 - height) <= 4,
+        stand: rim > height * 0.05 && foot > bottom && foot < height * 0.95,
+        gap: Math.abs(surface - rim - (right - left) * 3 / 60) < 3,
       }
     }, png.toString('base64'))
-  }).toEqual({ left: true, right: true, gap: true })
+  }).toEqual({ sides: true, centered: true, stand: true, gap: true })
 }
 
-test('정면과 세로 리사이즈 후 유리 양쪽 모서리와 상단 아래 수면이 보인다', async ({ page }, info) => {
+test('창 비율이 바뀌어도 수조 전체가 중앙에 보이고 드래그로 회전하지 않는다', async ({ page }, info) => {
   await page.goto('/')
   const canvas = page.locator('canvas')
-  await checkScene(canvas, 1280, 720)
-  await expect(page.locator('output')).toHaveCount(0)
-  await canvas.screenshot({ path: info.outputPath('p003.png') })
+  for (const [width, height] of [[1280, 720], [960, 720], [480, 800]]) {
+    await test.step(`${width}×${height}`, async () => {
+      await page.setViewportSize({ width, height })
+      await checkScene(canvas, width, height)
+      await expect(page.locator('output')).toHaveCount(0)
+      const before = await canvas.screenshot({ path: info.outputPath(`p004-${width}x${height}.png`) })
 
-  await page.setViewportSize({ width: 480, height: 800 })
-  await checkScene(canvas, 480, 800)
+      await page.mouse.move(width * 0.35, height * 0.42)
+      await page.mouse.down()
+      await page.mouse.move(width * 0.65, height * 0.58, { steps: 10 })
+      const during = await canvas.screenshot()
+      await page.mouse.up()
+      expect(during.equals(before), '드래그 중 정면 고정').toBe(true)
+      expect((await canvas.screenshot()).equals(before), '드래그 종료 후 정면 고정').toBe(true)
+    })
+  }
 })
 
 test('개발 모드에서만 실제 렌더 프레임 수가 증가한다', async ({ page }, info) => {
