@@ -1,28 +1,29 @@
+import { PerspectiveCamera } from '@react-three/drei'
 import { Canvas, useThree } from '@react-three/fiber'
 import { Component, createRef } from 'react'
+import type { TankBounds } from '../domain/tank/dimensions'
 import { fitScale } from './fitScale'
+import { Tank } from './Tank'
 
 const debug = import.meta.env.DEV && new URLSearchParams(location.search).has('debug')
 
-function TestGeometry() {
-  const viewport = useThree(state => state.viewport)
-  const scale = fitScale(viewport, { width: 0.48, height: 0.46 })
+type SceneProps = { tank: TankBounds }
+
+function FrontView({ tank }: SceneProps) {
+  const size = useThree(state => state.size)
+  const scale = fitScale(size, { width: tank.right - tank.left, height: tank.top }) * 0.76
+  if (!scale) return null
+
+  // 수조의 월드 좌표를 유지하고 정면에서 수면의 깊이가 보이도록 시야각만 맞춘다.
+  const distance = 2
+  const fov = 2 * Math.atan(size.height / (2 * distance * scale)) * 180 / Math.PI
 
   return (
-    <group scale={scale}>
-      <mesh rotation={[-0.33, 0.32, 0.76]}>
-        <torusKnotGeometry args={[0.1, 0.032, 320, 64]} />
-        <meshStandardMaterial color="#49bdb7" roughness={0.38} metalness={0.23} />
-      </mesh>
-      <mesh position={[-0.135, 0.155, 0.06]}>
-        <sphereGeometry args={[0.022, 48, 32]} />
-        <meshStandardMaterial color="#ffb35a" emissive="#9b4610" roughness={0.4} />
-      </mesh>
-    </group>
+    <PerspectiveCamera makeDefault position={[0, tank.top / 2, tank.front + distance]} fov={fov} />
   )
 }
 
-export class TestScene extends Component {
+export class TestScene extends Component<SceneProps> {
   state = { failed: false }
   frames = createRef<HTMLOutputElement>()
 
@@ -55,11 +56,9 @@ export class TestScene extends Component {
       <>
         <Canvas
           ref={this.checkContext}
-          orthographic
-          camera={{ zoom: 1600 }}
           frameloop="demand"
           role="img"
-          aria-label="청록색 매듭과 호박색 구가 떠 있는 3D 테스트 장면"
+          aria-label="폭 60cm, 수위 33cm인 빈 유리 수조의 정면"
           scene={debug ? {
             onAfterRender: renderer => {
               if (this.frames.current) this.frames.current.value = String(renderer.info.render.frame)
@@ -70,7 +69,8 @@ export class TestScene extends Component {
           <directionalLight position={[-3, 5, 2]} color="#ffefcc" intensity={4.5} />
           <directionalLight position={[3, 2, -4]} color="#60fffa" intensity={8} />
           <directionalLight position={[-2, -3, -2]} color="#518aff" intensity={2} />
-          <TestGeometry />
+          <FrontView tank={this.props.tank} />
+          <Tank bounds={this.props.tank} />
         </Canvas>
         {debug && <label>렌더 프레임 <output ref={this.frames} /></label>}
       </>
