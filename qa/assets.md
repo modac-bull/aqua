@@ -7,8 +7,9 @@
 | M0 테스트 매듭·구 | 조명·렌더 검증 | 실행 시 생성 | [M0 캡처](captures/m0.png) · Three.js 기본 지오메트리 | 외부 모델·텍스처 없음 | 임시, P-003에서 교체 |
 | tank, surface | 빈 수조와 수면 | 절차 생성 | [Tank](../src/scene/Tank.tsx) · Three.js 기본 지오메트리와 Drei 그라데이션 | 외부 모델·텍스처 없음 | P-003 형상 확인, 유리 6mm와 재질은 시각 검증용 |
 | terrain | 소일 언덕·모래길 | 절차 생성 | [지형 격자](../src/presets/quietForest.ts) · [메시](../src/scene/terrainGeometry.ts) · [입자 텍스처](../src/scene/TerrainMesh.tsx) | 외부 모델·텍스처 없음 | P-005 정면 검증, 삼각형 17,152개와 256×256 텍스처 1장 |
-| rock-a, wood-a | 돌·유목 | 기존 모델과 Blender | — | — | 미확보 |
-| carpet-a, stem-a, anubias-a | 수초 3종 | 기존 모델·AI 초벌·Blender | — | — | 미확보 |
+| rock-a, wood-a | 돌·유목 | 절차 제작 GLB | AQUA · Codex | 외부 모델·텍스처 없음 | P-006 시제품, 최종 검수 대기 |
+| carpet-a, stem-a, anubias-a | 수초 3종 | 절차 제작 GLB | AQUA · Codex | 외부 모델·텍스처 없음 | P-006 시제품, 최종 검수 대기 |
+| 로딩 실패 시 대체 형상 | 누락된 모델 표시 | 실행 시 생성 | [Scenery](../src/scene/Scenery.tsx) · Three.js 기본 지오메트리 | 외부 모델·텍스처 없음 | 임시, 콘솔에 해당 ID와 원인 기록 |
 | neon-tetra | 군집 | 리깅 가능한 모델 | — | — | 미확보 |
 | guppy, corydoras | MVP 생물 | 개별 모델 | — | — | 미확보 |
 | studio | 무한 배경·받침대·접촉 그림자 | 절차 생성 | [Studio](../src/scene/Studio.tsx) · Three.js와 Drei | 외부 모델·텍스처 없음 | P-004 정면 구도 확인, 그림자는 정적 표현 |
@@ -18,3 +19,17 @@
 한 개의 파일마다 원본 주소·취득일·라이선스 근거·필요한 표기·변경 내역·배포 경로를 적는다. AI 보조 제작은 도구, 입력 자료의 출처와 후처리도 기록한다. 외부 공개 전 게임 포함 배포와 웹에서의 파일 제공 조건을 확인한다.
 
 각 모델의 단위·축·원점, 충돌체, 수중 부피 추정, 부착 가능 표면, 삼각형 수와 텍스처 크기, 애니메이션 방향을 기록한다. 미확인 에셋은 교체하거나 배포에서 제외한다. [표현 기준](../docs/03-art-direction.md)을 함께 확인한다.
+
+## P-006 시제품 · 2026-12-17
+
+[Quiet Forest](../docs/04-prototype.md)와 [아트 디렉션](../docs/03-art-direction.md)을 바탕으로 Codex가 Python 표준 라이브러리로 형상·법선·정점 색을 생성해 GLB로 저장했다. 외부 입력 파일이나 제3자 표기 대상은 없다. 아래 원본을 별도 변환 없이 [카탈로그](../src/presets/quietForestModels.ts)의 `/assets/models/` 경로로 제공한다. 프로젝트 내부 검증용이며 외부 배포 검수는 보류한다.
+
+| 원본 | 삼각형 수 | 배치 수 | 제작 내용과 부착 위치 |
+|---|---:|---:|---|
+| [rock-a.glb](../public/assets/models/rock-a.glb) | 2,604 | 8 | 암석의 층리와 불규칙한 면을 생성했다. 큰 돌 앞면에 활착 수초 2포기를 붙였다. |
+| [wood-a.glb](../public/assets/models/wood-a.glb) | 4,916 | 1 | 굽은 줄기와 가지에 수피 명암을 입혔다. 줄기 앞쪽 3곳에 수초를 붙였다. 일부 분기점에 경계가 보인다. |
+| [carpet-a.glb](../public/assets/models/carpet-a.glb) | 508 | 40 | 짧은 잎을 모아 소일 전경과 길 가장자리에 심었다. |
+| [stem-a.glb](../public/assets/models/stem-a.glb) | 1,122 | 39 | 한 다발에 여러 줄기와 잎을 두고 후경과 측면에 심었다. |
+| [anubias-a.glb](../public/assets/models/anubias-a.glb) | 1,456 | 5 | 넓은 잎과 잎자루를 생성했다. 뿌리 원점을 돌·유목의 로컬 좌표에 맞췄다. |
+
+모두 m 단위, Y 위, +Z 정면이다. 원점은 돌·유목의 지면 접점 부근 또는 수초의 뿌리다. 모델마다 정적 메시와 재질이 하나씩 있으며 별도 텍스처와 애니메이션은 없다. 실제 정점의 수조 경계를 검사했다. 충돌체와 수중 부피는 아직 산정하지 않았다.

@@ -1,13 +1,14 @@
 import { Canvas } from '@react-three/fiber'
 import { Component, createRef } from 'react'
 import type { Terrain } from '../domain/tank/terrain'
+import { Scenery, type SceneryProps } from './Scenery'
 import { Studio } from './Studio'
 import { Tank } from './Tank'
 import { TerrainMesh } from './TerrainMesh'
 
 const debug = import.meta.env.DEV && new URLSearchParams(location.search).has('debug')
 
-type SceneProps = { terrain: Terrain }
+type SceneProps = SceneryProps & { terrain: Terrain }
 
 export class TestScene extends Component<SceneProps> {
   state = { failed: false }
@@ -42,9 +43,10 @@ export class TestScene extends Component<SceneProps> {
       <>
         <Canvas
           ref={this.checkContext}
+          shadows="percentage"
           frameloop="demand"
           role="img"
-          aria-label="좌우 소일 언덕 사이로 밝은 모래길이 이어지는 60cm 수조 정면"
+          aria-label="돌과 유목, 수초 사이로 밝은 모래길이 이어지는 60cm 수조 정면"
           scene={debug ? {
             onAfterRender: renderer => {
               if (this.frames.current) this.frames.current.value = String(renderer.info.render.frame)
@@ -54,6 +56,7 @@ export class TestScene extends Component<SceneProps> {
           <Studio tank={this.props.terrain.bounds} />
           <Tank bounds={this.props.terrain.bounds} />
           <TerrainMesh terrain={this.props.terrain} />
+          <Scenery placements={this.props.placements} catalog={this.props.catalog} />
         </Canvas>
         {debug && <label>렌더 프레임 <output ref={this.frames} /></label>}
       </>

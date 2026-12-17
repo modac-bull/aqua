@@ -1,0 +1,71 @@
+import { readFile } from 'node:fs/promises'
+import { Box3, Group, Vector3 } from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { expect, test } from 'vitest'
+import { tankBounds } from '../domain/tank/dimensions'
+import { createTerrain } from '../domain/tank/terrain'
+import { quietForestSeed, quietForestTank, quietForestTerrain } from '../presets/quietForest'
+import { modelCatalog, quietForestPlacements } from '../presets/quietForestModels'
+import { placeModels } from '../scene/modelPlacement'
+
+const tank = tankBounds(quietForestTank)
+const terrain = createTerrain(quietForestTerrain(quietForestSeed), tank)
+const items = quietForestPlacements(terrain, quietForestSeed)
+
+test('seed 42로 배치를 재현하고 모든 개체에 고유 ID를 부여한다', () => {
+  expect(quietForestSeed).toBe(42)
+  expect(quietForestPlacements(terrain, 42)).toEqual(items)
+  expect(quietForestPlacements(terrain, 43)).not.toEqual(items)
+  expect(new Set(items.map(item => item.id)).size).toBe(items.length)
+  expect(new Set(items.map(item => item.assetId))).toEqual(new Set(Object.keys(modelCatalog)))
+})
+
+test('지면 배치는 소일 높이를 따르고 활착 수초는 돌 또는 유목을 참조한다', () => {
+  const { cols, rows, substrate } = terrain.grid
+  for (const { assetId, pose, parentId } of items) {
+    if (assetId === 'anubias-a') {
+      const parent = items.find(item => item.id === parentId)
+      expect(['wood-a', 'rock-a']).toContain(parent?.assetId)
+      continue
+    }
+    expect(parentId).toBeNull()
+    const [x, y, z] = pose.positionM
+    expect(y).toBe(terrain.heightAt(x, z))
+    const col = Math.round((x - tank.left) / quietForestTank.width * (cols - 1))
+    const row = Math.round((z - tank.back) / quietForestTank.depth * (rows - 1))
+    expect(substrate[row * cols + col]).toBe('soil')
+  }
+})
+
+test('부모보다 먼저 나열된 활착 수초도 부모의 이동·회전·배율을 따른다', () => {
+  const nodes = placeModels(new Group(), [...items].reverse())
+  const wood = nodes.get('wood1')!
+  const plant = nodes.get('leaf1')!
+  const local = plant.position.clone()
+  const before = plant.getWorldPosition(new Vector3())
+  wood.position.x -= 0.03
+  wood.rotation.y += 0.6
+  wood.scale.setScalar(0.8)
+  const after = plant.getWorldPosition(new Vector3())
+  expect(plant.position).toEqual(local)
+  expect(after).not.toEqual(before)
+  expect(after).toEqual(wood.localToWorld(local))
+})
+
+test('카탈로그의 실제 GLB 정점을 부모 변환까지 적용해 수조 내부에서 확인한다', async () => {
+  const models = new Map<string, Group>()
+  for (const [id, path] of Object.entries(modelCatalog)) {
+    const data = await readFile('public' + path)
+    const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, '')
+    expect(scene.getObjectByProperty('isMesh', true), id).toBeDefined()
+    models.set(id, scene)
+  }
+  const bounds = new Box3(new Vector3(tank.left, 0, tank.back), new Vector3(tank.right, tank.surface, tank.front))
+  const nodes = placeModels(new Group(), items)
+  for (const { id, assetId } of items) {
+    const node = nodes.get(id)!
+    node.add(models.get(assetId)!.clone())
+    node.updateWorldMatrix(true, true)
+    expect(bounds.containsBox(new Box3().setFromObject(node, true)), id).toBe(true)
+  }
+})

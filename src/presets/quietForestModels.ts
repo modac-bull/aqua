@@ -1,0 +1,68 @@
+import type { ModelId, Placement } from '../domain/tank/placement'
+import type { Terrain } from '../domain/tank/terrain'
+
+export const modelCatalog: Record<ModelId, string> = {
+  'rock-a': '/assets/models/rock-a.glb',
+  'wood-a': '/assets/models/wood-a.glb',
+  'stem-a': '/assets/models/stem-a.glb',
+  'carpet-a': '/assets/models/carpet-a.glb',
+  'anubias-a': '/assets/models/anubias-a.glb',
+}
+
+export function quietForestPlacements(terrain: Terrain, seed: number): readonly Placement[] {
+  const items: Placement[] = []
+  function ground(id: string, assetId: ModelId, x: number, z: number, yaw: number, scale: number) {
+    items.push({
+      id, assetId, parentId: null,
+      pose: { positionM: [x, terrain.heightAt(x, z), z], rotationXYZRad: [0, yaw, 0], scale },
+    })
+  }
+
+  ground('wood1', 'wood-a', 0.154, 0.014, 0.06, 1)
+  ground('rock1', 'rock-a', -0.155, 0.016, 0.6, 1.38)
+  ground('rock2', 'rock-a', -0.085, 0.044, -0.65, 0.78)
+  ground('rock3', 'rock-a', -0.216, 0.057, 2.6, 0.88)
+  ground('rock4', 'rock-a', 0.213, 0.031, -1.2, 1.02)
+  ground('rock5', 'rock-a', 0.15, 0.073, 0.9, 0.59)
+  ground('rock6', 'rock-a', 0.096, 0.091, 2.5, 0.4)
+  ground('rock7', 'rock-a', -0.142, 0.109, -1.48, 0.47)
+  ground('rock8', 'rock-a', 0.226, 0.105, 1.3, 0.46)
+
+  function attach(id: string, parentId: string, pose: Placement['pose']) {
+    items.push({ id, assetId: 'anubias-a', parentId, pose })
+  }
+  attach('leaf1', 'wood1', { positionM: [-0.026, 0.052, 0.012], rotationXYZRad: [0.35, -0.6, 0.1], scale: 1.1 })
+  attach('leaf2', 'wood1', { positionM: [-0.085, 0.084, 0.008], rotationXYZRad: [0.2, 1, 0.45], scale: 0.74 })
+  attach('leaf3', 'wood1', { positionM: [0.022, 0.027, 0.019], rotationXYZRad: [0.75, 2, -0.6], scale: 1 })
+  attach('leaf4', 'rock1', { positionM: [-0.03, 0.033, 0.014], rotationXYZRad: [0.57, 1.2, 0.55], scale: 0.76 })
+  attach('leaf5', 'rock1', { positionM: [0.02, 0.028, 0.014], rotationXYZRad: [0.23, 0.7, -0.6], scale: 0.51 })
+
+  // 군락마다 별도의 난수열을 사용해 한쪽 식재 수를 바꿔도 다른 쪽을 유지한다.
+  function patch(id: string, asset: 'stem-a' | 'carpet-a', x: number, z: number,
+    count: number, step: number, size: number) {
+    let state = seed
+    for (const char of id) state = Math.imul(state, 31) + char.charCodeAt(0)
+    const random = () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+      return state / 2 ** 32
+    }
+    for (let i = 0; i < count; i++) {
+      ground(`${id}-${i}`, asset, x + step * (i + 0.4 * (random() - 0.5)),
+        z + 0.024 * (random() - 0.5), random() * 2 * Math.PI, size * (0.7 + 0.4 * random()))
+    }
+  }
+
+  patch('back-left', 'stem-a', -0.255, -0.105, 8, 0.024, 0.96)
+  patch('back-right', 'stem-a', 0.255, -0.105, 10, -0.024, 1.07)
+  patch('mid-left', 'stem-a', -0.252, -0.049, 7, 0.023, 0.65)
+  patch('mid-right', 'stem-a', 0.252, -0.05, 8, -0.025, 0.73)
+  patch('side-left', 'stem-a', -0.269, 0.021, 3, 0.02, 0.59)
+  patch('side-right', 'stem-a', 0.267, 0.012, 3, -0.022, 0.64)
+  patch('front-left', 'carpet-a', -0.264, 0.112, 7, 0.023, 0.86)
+  patch('front-right', 'carpet-a', 0.266, 0.114, 9, -0.023, 0.95)
+  patch('bank-left', 'carpet-a', -0.264, 0.077, 10, 0.022, 1.02)
+  patch('bank-right', 'carpet-a', 0.261, 0.075, 6, -0.026, 1.24)
+  patch('path-left', 'carpet-a', -0.093, 0.005, 4, 0.018, 0.86)
+  patch('path-right', 'carpet-a', 0.09, -0.024, 4, -0.016, 0.9)
+  return items
+}

@@ -1,16 +1,53 @@
-import { expect, test, type Locator } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Scene } from 'three'
+
+declare global {
+  interface Window { observedScene?: Scene }
+}
 
 test.beforeEach(async ({ page, baseURL }) => {
+  // 테스트 브라우저에서만 Three.js의 장면 관찰 이벤트를 구독한다.
+  await page.addInitScript(() => {
+    const tools = new EventTarget()
+    tools.addEventListener('observe', event => {
+      const object = (event as CustomEvent).detail
+      if (object.isScene) window.observedScene = object
+    })
+    Object.assign(window, { __THREE_DEVTOOLS__: tools })
+  })
   await page.route('**/*', route => new URL(route.request().url()).origin === baseURL
     ? route.continue()
     : route.abort())
 })
 
-test.afterEach(async ({ page }) => {
+test.afterEach(async ({ page, baseURL }, info) => {
   expect(await page.pageErrors()).toEqual([])
   const errors = (await page.consoleMessages()).filter(message => message.type() === 'error')
-  expect(errors.map(message => message.text())).toEqual([])
+  if (info.tags.includes('@missing-wood')) {
+    expect(errors).toHaveLength(1)
+    expect(errors[0].location().url).toBe(baseURL + '/assets/models/wood-a.glb')
+    expect(errors[0].text()).toContain('404')
+  } else {
+    expect(errors.map(message => message.text())).toEqual([])
+  }
 })
+
+async function readPlacements(page: Page) {
+  return page.evaluate(() => {
+    const root = window.observedScene?.getObjectByName('scenery')
+    const items: { id: string, parent: string, model: string, matrix: number[] }[] = []
+    root?.traverse(model => {
+      if (model.type !== 'Group' || !model.name.endsWith('-a')) return
+      const node = model.parent!
+      items.push({ id: node.name, parent: node.parent!.name, model: model.name, matrix: node.matrixWorld.toArray() })
+    })
+    return items
+  })
+}
+
+async function waitForModels(page: Page) {
+  await expect.poll(async () => (await readPlacements(page)).length).toBe(93)
+}
 
 async function checkScene(canvas: Locator, width: number, height: number) {
   await expect(canvas).toHaveJSProperty('width', width)
@@ -44,6 +81,16 @@ async function checkScene(canvas: Locator, width: number, height: number) {
         const patch = ctx.getImageData(left + span * fraction - 3, bottom - span * 0.08 - 3, 7, 7)
         return green(patch).reduce((sum, g) => sum + g, 0) / 49
       }
+      // 회녹색 배경과 구분되는 잎이 양쪽 후경에 실제로 그려졌는지 확인한다.
+      const leaves = (fraction: number) => {
+        const size = Math.round(span * 0.1)
+        const { data } = ctx.getImageData(left + span * fraction - size / 2, bottom - span * 0.42, size, size)
+        let count = 0
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 1] > data[i] + 10 && data[i + 1] > data[i + 2] + 15) count++
+        }
+        return count > size * size * 0.2
+      }
 
       // 60cm 폭에 대한 3cm 여백의 비율을 확인하고 유리 두께와 픽셀 반올림을 허용한다.
       return {
@@ -52,20 +99,22 @@ async function checkScene(canvas: Locator, width: number, height: number) {
         stand: rim > height * 0.05 && foot > bottom && foot < height * 0.95,
         gap: Math.abs(surface - rim - (right - left) * 3 / 60) < 3,
         sandPath: ground(0.5) > Math.max(ground(0.2), ground(0.8)) + 50,
+        plants: leaves(0.2) && leaves(0.8),
       }
     }, png.toString('base64'))
-  }).toEqual({ sides: true, centered: true, stand: true, gap: true, sandPath: true })
+  }).toEqual({ sides: true, centered: true, stand: true, gap: true, sandPath: true, plants: true })
 }
 
 test('창 비율과 드래그에 관계없이 수조와 소일 사이 모래길이 정면에 보인다', async ({ page }, info) => {
   await page.goto('/')
+  await waitForModels(page)
   const canvas = page.locator('canvas')
   for (const [width, height] of [[1280, 720], [960, 720], [480, 800]]) {
     await test.step(`${width}×${height}`, async () => {
       await page.setViewportSize({ width, height })
       await checkScene(canvas, width, height)
       await expect(page.locator('output')).toHaveCount(0)
-      const before = await canvas.screenshot({ path: info.outputPath(`p005-${width}x${height}.png`) })
+      const before = await canvas.screenshot({ path: info.outputPath(`p006-${width}x${height}.png`) })
 
       await page.mouse.move(width * 0.35, height * 0.42)
       await page.mouse.down()
@@ -76,6 +125,35 @@ test('창 비율과 드래그에 관계없이 수조와 소일 사이 모래길�
       expect((await canvas.screenshot()).equals(before), '드래그 종료 후 정면 고정').toBe(true)
     })
   }
+})
+
+test('두 번 재시작해도 원본 모델과 월드 변환 및 부모가 일치한다', async ({ page }) => {
+  await page.goto('/')
+  await waitForModels(page)
+  const initial = await readPlacements(page)
+  expect(new Set(initial.map(item => item.model))).toEqual(
+    new Set(['wood-a', 'rock-a', 'stem-a', 'carpet-a', 'anubias-a']),
+  )
+  for (let i = 0; i < 2; i++) {
+    await page.reload()
+    await waitForModels(page)
+    expect(await readPlacements(page)).toEqual(initial)
+  }
+})
+
+test('유목 GLB 누락 시 유목만 대체하고 활착 수초와 수조를 유지한다', { tag: '@missing-wood' }, async ({ page }) => {
+  await page.route('**/wood-a.glb', route => route.fulfill({ status: 404 }))
+  await page.goto('/')
+  await waitForModels(page)
+  const items = await readPlacements(page)
+  expect(items.filter(item => item.model.startsWith('fallback:'))).toEqual([
+    expect.objectContaining({ id: 'wood1', model: 'fallback:wood-a' }),
+  ])
+  expect(items.filter(item => item.parent === 'wood1' && item.model === 'anubias-a')).toHaveLength(3)
+  const warnings = (await page.consoleMessages()).filter(m => m.type() === 'warning' && m.text().includes('wood-a'))
+  expect(warnings).toHaveLength(1)
+  expect(warnings[0].text()).toContain('임시 모델')
+  await checkScene(page.locator('canvas'), 1280, 720)
 })
 
 test('개발 모드에서만 실제 렌더 프레임 수가 증가한다', async ({ page }, info) => {

@@ -26,7 +26,11 @@ export function Studio({ tank }: { tank: TankBounds }) {
     <>
       <PerspectiveCamera makeDefault position={[0, center, depth / 2 + distance]} fov={fov} />
       <hemisphereLight args={['#f1f5ef', '#717c74', 1.35]} />
-      <spotLight position={[-0.24, 0.94, 0.44]} color="#fffdf6" intensity={5} angle={0.88} penumbra={1} />
+      <spotLight
+        position={[-0.24, 0.94, 0.44]} color="#fffdf6" intensity={5} angle={0.88} penumbra={1}
+        castShadow shadow-mapSize={[1024, 1024]} shadow-focus={0.49} shadow-normalBias={0.0009}
+        shadow-camera-near={0.45} shadow-camera-far={1.35} shadow-intensity={0.8}
+      />
       <pointLight position={[-0.16, 0.65, -1.21]} color="#dff5ef" intensity={1.15} distance={1.8} />
 
       <Backdrop

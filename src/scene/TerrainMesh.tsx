@@ -38,7 +38,7 @@ export function TerrainMesh({ terrain }: { terrain: Terrain }) {
   const grains = useMemo(() => grainPixels(), [])
   useEffect(() => () => geometry.dispose(), [geometry])
   return (
-    <mesh name="terrain" geometry={geometry}>
+    <mesh name="terrain" geometry={geometry} receiveShadow>
       <meshStandardMaterial vertexColors roughness={1}>
         <dataTexture
           attach="map" args={[grains, size, size]} wrapS={RepeatWrapping} wrapT={RepeatWrapping}
