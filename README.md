@@ -2,13 +2,36 @@
 
 실사형 담수 어항을 꾸미고, 물고기가 그 공간에서 살아가는 모습을 감상하는 데스크톱 웹 게임.
 
-**현재 단계**  설계 및 작업 명세 준비 완료. 구현 시작점은 [M0 · P-001과 P-002](tasks/prototype/M0.md)다. 이 패키지에는 기획 문서와 저장 데이터 계약이 들어 있다. 실행 가능한 게임, 의존성, 실제 3D 모델과 음원은 아직 없다.
+**현재 단계**  [M0 · P-001 Vite 초기화](tasks/prototype/M0.md)를 완료했다. React 진입점과 개발·검사 환경을 구성했다. 다음 작업은 P-002 Canvas와 디버그 환경이다.
 
 ## 처음 시작하기
 
-1. 압축을 풀고 이 문서와 [AGENTS.md](AGENTS.md)가 있는 `aqua/`를 Codex의 프로젝트 루트로 연다. 기존 저장소에 통합할 때는 같은 이름의 파일을 먼저 비교한다.
-2. 아래 요청을 그대로 전달한다. 첫 실행에서는 저장소 구조를 확인하고 기존 내용을 보존하면서 M0만 만든다.
-3. 브라우저에서 테스트 장면을 직접 보고 [진행표](tasks/README.md)에 기록된 검사 결과를 확인한다. 다음 세션에서는 [인수인계](docs/07-codex-handoff.md)의 이어가기 요청을 쓴다.
+이 문서와 [AGENTS.md](AGENTS.md)가 있는 루트에서 실행한다. 검증 환경은 Node.js 26.12.0, npm 11.20.0이다.
+
+```sh
+npm ci
+npm run dev
+```
+
+[개발 서버](http://127.0.0.1:5173/)에서 React 진입점을 확인한다. 3D 테스트 장면은 P-002에서 추가한다.
+
+## 검사
+
+```sh
+npm run typecheck
+npm run lint
+npm run test
+npm run build
+```
+
+빌드 결과를 직접 보려면 `npm run preview`를 실행한다. Playwright 브라우저 검사는 P-002에서 장면과 함께 추가한다.
+
+Vite와 React 플러그인은 개발 서버와 빌드를, React와 React DOM은 화면 출력을 담당한다. Three.js와 React Three Fiber는 3D 출력용, Drei는 R3F 보조 구성요소 모음으로 설치했다. TypeScript와 타입 선언은 정적 검사에, ESLint와 TypeScript·React Hooks 규칙은 코드 검사에 사용한다. Vitest는 장면 맞춤 계산을, Playwright는 브라우저 출력을 검증한다.
+
+[진행표](tasks/README.md)에서 결과와 다음 작업을 확인한다. 다음 세션에서는 [인수인계](docs/07-codex-handoff.md)의 이어가기 요청을 쓴다.
+
+<details>
+<summary>최초 M0 구현 요청문</summary>
 
 ```text
 AQUA M0을 진행해줘. 루트 AGENTS.md와 tasks/prototype/M0.md를 먼저 읽고
@@ -18,6 +41,8 @@ Vite + React + strict TypeScript로 시작하고 R3F에서 외부 에셋 없는
 실제로 실행하고 실패 또는 미실행 항목을 구분해줘.
 tasks/README.md에 결과와 다음 작업을 기록하고 M1 구현 전 멈춰줘.
 ```
+
+</details>
 
 ## 문서 지도
 
