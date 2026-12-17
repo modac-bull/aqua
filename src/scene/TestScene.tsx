@@ -1,12 +1,13 @@
 import { Canvas } from '@react-three/fiber'
 import { Component, createRef } from 'react'
-import type { TankBounds } from '../domain/tank/dimensions'
+import type { Terrain } from '../domain/tank/terrain'
 import { Studio } from './Studio'
 import { Tank } from './Tank'
+import { TerrainMesh } from './TerrainMesh'
 
 const debug = import.meta.env.DEV && new URLSearchParams(location.search).has('debug')
 
-type SceneProps = { tank: TankBounds }
+type SceneProps = { terrain: Terrain }
 
 export class TestScene extends Component<SceneProps> {
   state = { failed: false }
@@ -43,15 +44,16 @@ export class TestScene extends Component<SceneProps> {
           ref={this.checkContext}
           frameloop="demand"
           role="img"
-          aria-label="낮은 받침대 위에 놓인 폭 60cm, 수위 33cm의 유리 수조 정면"
+          aria-label="좌우 소일 언덕 사이로 밝은 모래길이 이어지는 60cm 수조 정면"
           scene={debug ? {
             onAfterRender: renderer => {
               if (this.frames.current) this.frames.current.value = String(renderer.info.render.frame)
             },
           } : undefined}
         >
-          <Studio tank={this.props.tank} />
-          <Tank bounds={this.props.tank} />
+          <Studio tank={this.props.terrain.bounds} />
+          <Tank bounds={this.props.terrain.bounds} />
+          <TerrainMesh terrain={this.props.terrain} />
         </Canvas>
         {debug && <label>렌더 프레임 <output ref={this.frames} /></label>}
       </>

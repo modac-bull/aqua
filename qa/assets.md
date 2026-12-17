@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|
 | M0 테스트 매듭·구 | 조명·렌더 검증 | 실행 시 생성 | [M0 캡처](captures/m0.png) · Three.js 기본 지오메트리 | 외부 모델·텍스처 없음 | 임시, P-003에서 교체 |
 | tank, surface | 빈 수조와 수면 | 절차 생성 | [Tank](../src/scene/Tank.tsx) · Three.js 기본 지오메트리와 Drei 그라데이션 | 외부 모델·텍스처 없음 | P-003 형상 확인, 유리 6mm와 재질은 시각 검증용 |
-| terrain | 지면 | 절차 생성 | — | — | 예정 |
+| terrain | 소일 언덕·모래길 | 절차 생성 | [지형 격자](../src/presets/quietForest.ts) · [메시](../src/scene/terrainGeometry.ts) · [입자 텍스처](../src/scene/TerrainMesh.tsx) | 외부 모델·텍스처 없음 | P-005 정면 검증, 삼각형 17,152개와 256×256 텍스처 1장 |
 | rock-a, wood-a | 돌·유목 | 기존 모델과 Blender | — | — | 미확보 |
 | carpet-a, stem-a, anubias-a | 수초 3종 | 기존 모델·AI 초벌·Blender | — | — | 미확보 |
 | neon-tetra | 군집 | 리깅 가능한 모델 | — | — | 미확보 |

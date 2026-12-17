@@ -1,6 +1,13 @@
 # 작업 진행표
 
-**M1 · P-003과 P-004 완료**. 다음 작업은 [M2 · P-005 지형·재질](prototype/M2.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+**M2 · P-005 지형·재질 완료**. 다음 작업은 [P-006 모델 로딩·배치](prototype/M2.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+
+### P-005 검증 기록 · 2026-12-17
+
+- [빈 수조](../qa/captures/p004-1280x720.png)와 같은 1280×720 정면에서 [지형 적용 후](../qa/captures/p005-1280x720.png)를 비교했다. seed 42의 129×65 격자에 좌우 소일 언덕과 뒤로 좁아지는 모래길을 만들었다. [메시와 입자 텍스처](../qa/assets.md)는 절차 생성했고 외부 모델은 사용하지 않았다.
+- [표면 높이](../src/domain/tank/terrain.ts)는 좌측 뒤부터 행 우선으로 저장된 mm를 양선형 보간해 m로 반환한다. 뒤쪽 좌·우 97·112mm, 앞쪽 좌·우 27·26mm, 중앙 46mm 모두 입력·보간값·메시 정점이 일치했다. Chrome 159 헤드리스에서 DPR 2로 1024×640과 520×780을 확인했다. 메시의 월드 범위는 X ±300mm, Z ±150mm, Y 0~145mm로 수위 330mm 아래에 있다.
+- Chromium 160에서 개발·프로덕션의 정면 캡처가 [16대9](../qa/captures/p005-1280x720.png), [4대3](../qa/captures/p005-960x720.png), [세로](../qa/captures/p005-480x800.png) 각각 일치했다. 모래길이 양쪽 소일보다 밝게 보이고 드래그해도 구도가 유지됐다. 모래길을 끊던 소일 한 칸을 수정하고 모든 행에서 모래가 이어지는지 검사했다.
+- `npm run typecheck`, `npm run lint`, `npm run test`(44건), `npm run build`, `npm run test:e2e`(8건) 모두 종료 코드 0. 브라우저 콘솔 오류는 없었다. Vite 번들 크기와 `THREE.Clock` 경고가 남아 있고 헤드리스 Chromium에서 `ReadPixels` GPU 대기 경고가 관측됐다. Safari 실기기, 장시간 성능과 최종 수중 풍경의 시각 품질은 미검증이다.
 
 ### P-004 검증 기록 · 2026-12-17
 
@@ -30,7 +37,7 @@
 | [P-002](prototype/M0.md) | Canvas와 디버그 환경 | 완료 | `npm run test:e2e` [8건](../tests/e2e/scene.spec.ts) 통과. 실제 출력·리사이즈·개발 전용 프레임·미지원 안내·콘솔과 [캡처](../qa/captures/m0.png) 확인. 다음 P-003 |
 | [P-003](prototype/M1.md) | 어항 모델 | 완료 | [좌표·수위 검사](../src/presets/quietForest.test.ts)와 [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [정면 캡처](../qa/captures/p003.png)에서 양쪽 모서리·수면 확인. 다음 P-004 |
 | [P-004](prototype/M1.md) | 조명과 카메라 | 완료 | [스튜디오](../src/scene/Studio.tsx) 적용. [브라우저 검사](../tests/e2e/scene.spec.ts)로 세 화면 비율에서 수조 전체·여백과 드래그 중·후 정면 고정 확인. 다음 P-005 |
-| [P-005](prototype/M2.md) | 지형·재질 | 대기 | — |
+| [P-005](prototype/M2.md) | 지형·재질 | 완료 | [격자·보간 검사](../src/domain/tank/terrain.test.ts), [메시 높이·경계 검사](../src/app/terrain.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [모래길과 소일](../qa/captures/p005-1280x720.png) 확인. 다음 P-006 |
 | [P-006](prototype/M2.md) | 모델 로딩·배치 | 대기 | — |
 | [P-007](prototype/M3.md) | 유리와 물의 투명도 | 대기 | — |
 | [P-008](prototype/M3.md) | 잔물결·카스틱 | 대기 | — |

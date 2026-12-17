@@ -38,18 +38,26 @@ async function checkScene(canvas: Locator, width: number, height: number) {
       const foot = column.findIndex((g, y) => y > height / 2 && g < 18)
       const bottom = height - 1 - column.reverse().findIndex(g => g > 115)
 
+      // 바닥에서 약 5cm 위, 입자 하나에 좌우되지 않도록 작은 영역의 평균을 비교한다.
+      const span = right - left
+      const ground = (fraction: number) => {
+        const patch = ctx.getImageData(left + span * fraction - 3, bottom - span * 0.08 - 3, 7, 7)
+        return green(patch).reduce((sum, g) => sum + g, 0) / 49
+      }
+
       // 60cm 폭에 대한 3cm 여백의 비율을 확인하고 유리 두께와 픽셀 반올림을 허용한다.
       return {
         sides: left > width * 0.05 && right < width * 0.95 && right - left > width / 2,
         centered: Math.abs(left + right + 1 - width) <= 3 && Math.abs(rim + bottom + 1 - height) <= 4,
         stand: rim > height * 0.05 && foot > bottom && foot < height * 0.95,
         gap: Math.abs(surface - rim - (right - left) * 3 / 60) < 3,
+        sandPath: ground(0.5) > Math.max(ground(0.2), ground(0.8)) + 50,
       }
     }, png.toString('base64'))
-  }).toEqual({ sides: true, centered: true, stand: true, gap: true })
+  }).toEqual({ sides: true, centered: true, stand: true, gap: true, sandPath: true })
 }
 
-test('창 비율이 바뀌어도 수조 전체가 중앙에 보이고 드래그로 회전하지 않는다', async ({ page }, info) => {
+test('창 비율과 드래그에 관계없이 수조와 소일 사이 모래길이 정면에 보인다', async ({ page }, info) => {
   await page.goto('/')
   const canvas = page.locator('canvas')
   for (const [width, height] of [[1280, 720], [960, 720], [480, 800]]) {
@@ -57,7 +65,7 @@ test('창 비율이 바뀌어도 수조 전체가 중앙에 보이고 드래그�
       await page.setViewportSize({ width, height })
       await checkScene(canvas, width, height)
       await expect(page.locator('output')).toHaveCount(0)
-      const before = await canvas.screenshot({ path: info.outputPath(`p004-${width}x${height}.png`) })
+      const before = await canvas.screenshot({ path: info.outputPath(`p005-${width}x${height}.png`) })
 
       await page.mouse.move(width * 0.35, height * 0.42)
       await page.mouse.down()
