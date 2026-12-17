@@ -1,0 +1,411 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AQUA v0.1 • SaveV1",
+  "$defs": {
+    "xyz": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": -2,
+        "maximum": 2
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "pose": {
+      "type": "object",
+      "properties": {
+        "positionM": {
+          "$ref": "#/$defs/xyz"
+        },
+        "rotationXYZRad": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -6.284,
+            "maximum": 6.284
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 4
+        }
+      },
+      "required": [
+        "positionM",
+        "rotationXYZRad",
+        "scale"
+      ],
+      "additionalProperties": false
+    },
+    "hardscape": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "kind": {
+          "enum": [
+            "rock",
+            "wood"
+          ]
+        },
+        "assetId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "pose": {
+          "$ref": "#/$defs/pose"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "assetId",
+        "pose"
+      ],
+      "additionalProperties": false
+    },
+    "plant": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "assetId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "pose": {
+          "$ref": "#/$defs/pose"
+        },
+        "parentId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "growth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "id",
+        "assetId",
+        "pose",
+        "parentId",
+        "growth"
+      ],
+      "additionalProperties": false
+    },
+    "fish": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "speciesId": {
+          "enum": [
+            "neon-tetra",
+            "guppy",
+            "corydoras"
+          ]
+        },
+        "ageSec": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "satiety": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "stress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "id",
+        "speciesId",
+        "ageSec",
+        "satiety",
+        "stress"
+      ],
+      "additionalProperties": false
+    },
+    "terrain": {
+      "type": "object",
+      "properties": {
+        "cols": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 129
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 129
+        },
+        "heightMm": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 449
+          },
+          "minItems": 4,
+          "maxItems": 16641
+        },
+        "substrate": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "soil",
+              "sand",
+              "gravel"
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 16641
+        }
+      },
+      "required": [
+        "cols",
+        "rows",
+        "heightMm",
+        "substrate"
+      ],
+      "additionalProperties": false
+    },
+    "tank": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "preset": {
+          "enum": [
+            "nano30",
+            "standard60",
+            "wide90"
+          ]
+        },
+        "waterHeightMm": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 450
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "terrain": {
+          "$ref": "#/$defs/terrain"
+        },
+        "hardscape": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hardscape"
+          },
+          "minItems": 0,
+          "maxItems": 128
+        },
+        "plants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/plant"
+          },
+          "minItems": 0,
+          "maxItems": 512
+        },
+        "fish": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fish"
+          },
+          "minItems": 0,
+          "maxItems": 128
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "preset",
+        "waterHeightMm",
+        "seed",
+        "terrain",
+        "hardscape",
+        "plants",
+        "fish"
+      ],
+      "additionalProperties": false
+    },
+    "clock": {
+      "type": "object",
+      "properties": {
+        "elapsedSec": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "remainderMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999
+        },
+        "speed": {
+          "enum": [
+            1,
+            5,
+            10,
+            60
+          ]
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "offline": {
+          "enum": [
+            "freeze",
+            "cap24h"
+          ]
+        }
+      },
+      "required": [
+        "elapsedSec",
+        "remainderMs",
+        "speed",
+        "paused",
+        "offline"
+      ],
+      "additionalProperties": false
+    },
+    "ecosystem": {
+      "type": "object",
+      "properties": {
+        "temperatureC": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "organicMg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000.0
+        },
+        "nutrientMg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000.0
+        },
+        "filterCapacityMgPerHour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000000.0
+        }
+      },
+      "required": [
+        "temperatureC",
+        "organicMg",
+        "nutrientMg",
+        "filterCapacityMgPerHour"
+      ],
+      "additionalProperties": false
+    },
+    "care": {
+      "type": "object",
+      "properties": {
+        "lightStartMin": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1439
+        },
+        "lightDurationMin": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440
+        },
+        "lightIntensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "autoFeed": {
+          "type": "boolean"
+        },
+        "feedAtMin": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1439
+        }
+      },
+      "required": [
+        "lightStartMin",
+        "lightDurationMin",
+        "lightIntensity",
+        "autoFeed",
+        "feedAtMin"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "catalogVersion": {
+      "const": 1
+    },
+    "asOfUnixMs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 8640000000000000
+    },
+    "clock": {
+      "$ref": "#/$defs/clock"
+    },
+    "tank": {
+      "$ref": "#/$defs/tank"
+    },
+    "ecosystem": {
+      "$ref": "#/$defs/ecosystem"
+    },
+    "care": {
+      "$ref": "#/$defs/care"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "catalogVersion",
+    "asOfUnixMs",
+    "clock",
+    "tank",
+    "ecosystem",
+    "care"
+  ],
+  "additionalProperties": false
+}

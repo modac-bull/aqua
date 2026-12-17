@@ -1,0 +1,55 @@
+[
+  {
+    "path": "/schemaVersion",
+    "replace": 2,
+    "rejectAt": "schema"
+  },
+  {
+    "path": "/clock/speed",
+    "replace": 0,
+    "rejectAt": "schema"
+  },
+  {
+    "path": "/tank/fish/0/stress",
+    "replace": 1.1,
+    "rejectAt": "schema"
+  },
+  {
+    "path": "/tank/hardscape/0/pose/positionM",
+    "replace": [
+      0,
+      1
+    ],
+    "rejectAt": "schema"
+  },
+  {
+    "path": "/tank/terrain/rows",
+    "replace": 4,
+    "rejectAt": "domain"
+  },
+  {
+    "path": "/tank/fish/1/id",
+    "replace": "f1",
+    "rejectAt": "domain"
+  },
+  {
+    "path": "/tank/plants/0/parentId",
+    "replace": "missing",
+    "rejectAt": "domain"
+  },
+  {
+    "path": "/tank/terrain/heightMm/3",
+    "replace": 330,
+    "rejectAt": "domain"
+  },
+  {
+    "path": "/tank/hardscape/0/assetId",
+    "replace": "unknown",
+    "rejectAt": "domain"
+  },
+  {
+    "path": "/tank/waterHeightMm",
+    "replace": 390,
+    "rejectAt": "domain"
+  }
+]

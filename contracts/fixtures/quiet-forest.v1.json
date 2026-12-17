@@ -1,0 +1,239 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": 1,
+  "asOfUnixMs": 1797465600000,
+  "clock": {
+    "elapsedSec": 35990,
+    "remainderMs": 0,
+    "speed": 60,
+    "paused": false,
+    "offline": "cap24h"
+  },
+  "tank": {
+    "id": "quiet-forest",
+    "name": "고요한 숲",
+    "preset": "standard60",
+    "waterHeightMm": 330,
+    "seed": 42,
+    "terrain": {
+      "cols": 5,
+      "rows": 3,
+      "heightMm": [
+        65,
+        55,
+        40,
+        55,
+        60,
+        50,
+        40,
+        30,
+        40,
+        50,
+        35,
+        30,
+        25,
+        30,
+        35
+      ],
+      "substrate": [
+        "soil",
+        "soil",
+        "sand",
+        "soil",
+        "soil",
+        "soil",
+        "soil",
+        "sand",
+        "soil",
+        "soil",
+        "soil",
+        "soil",
+        "sand",
+        "soil",
+        "soil"
+      ]
+    },
+    "hardscape": [
+      {
+        "id": "rock1",
+        "kind": "rock",
+        "assetId": "rock-a",
+        "pose": {
+          "positionM": [
+            -0.15,
+            0.04,
+            0
+          ],
+          "rotationXYZRad": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1
+        }
+      },
+      {
+        "id": "wood1",
+        "kind": "wood",
+        "assetId": "wood-a",
+        "pose": {
+          "positionM": [
+            0.15,
+            0.04,
+            0
+          ],
+          "rotationXYZRad": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1
+        }
+      }
+    ],
+    "plants": [
+      {
+        "id": "p1",
+        "assetId": "anubias-a",
+        "pose": {
+          "positionM": [
+            0,
+            0.05,
+            0
+          ],
+          "rotationXYZRad": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1
+        },
+        "parentId": "wood1",
+        "growth": 0.43
+      },
+      {
+        "id": "p2",
+        "assetId": "carpet-a",
+        "pose": {
+          "positionM": [
+            -0.15,
+            0.035,
+            0.075
+          ],
+          "rotationXYZRad": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1
+        },
+        "parentId": null,
+        "growth": 0.51
+      },
+      {
+        "id": "p3",
+        "assetId": "stem-a",
+        "pose": {
+          "positionM": [
+            0.15,
+            0.0475,
+            -0.075
+          ],
+          "rotationXYZRad": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1
+        },
+        "parentId": null,
+        "growth": 0.65
+      }
+    ],
+    "fish": [
+      {
+        "id": "f1",
+        "speciesId": "neon-tetra",
+        "ageSec": 172800,
+        "satiety": 0.6,
+        "stress": 0.13
+      },
+      {
+        "id": "f2",
+        "speciesId": "neon-tetra",
+        "ageSec": 172800,
+        "satiety": 0.6,
+        "stress": 0.13
+      },
+      {
+        "id": "f3",
+        "speciesId": "neon-tetra",
+        "ageSec": 172800,
+        "satiety": 0.6,
+        "stress": 0.13
+      },
+      {
+        "id": "f4",
+        "speciesId": "neon-tetra",
+        "ageSec": 172800,
+        "satiety": 0.6,
+        "stress": 0.13
+      },
+      {
+        "id": "f5",
+        "speciesId": "neon-tetra",
+        "ageSec": 172800,
+        "satiety": 0.6,
+        "stress": 0.13
+      },
+      {
+        "id": "f6",
+        "speciesId": "neon-tetra",
+        "ageSec": 172800,
+        "satiety": 0.6,
+        "stress": 0.13
+      },
+      {
+        "id": "f7",
+        "speciesId": "neon-tetra",
+        "ageSec": 172800,
+        "satiety": 0.6,
+        "stress": 0.13
+      },
+      {
+        "id": "f8",
+        "speciesId": "neon-tetra",
+        "ageSec": 172800,
+        "satiety": 0.6,
+        "stress": 0.13
+      },
+      {
+        "id": "f9",
+        "speciesId": "neon-tetra",
+        "ageSec": 172800,
+        "satiety": 0.6,
+        "stress": 0.13
+      },
+      {
+        "id": "f10",
+        "speciesId": "neon-tetra",
+        "ageSec": 172800,
+        "satiety": 0.6,
+        "stress": 0.13
+      }
+    ]
+  },
+  "ecosystem": {
+    "temperatureC": 24,
+    "organicMg": 42,
+    "nutrientMg": 6,
+    "filterCapacityMgPerHour": 8
+  },
+  "care": {
+    "lightStartMin": 540,
+    "lightDurationMin": 480,
+    "lightIntensity": 0.8,
+    "autoFeed": true,
+    "feedAtMin": 600
+  }
+}
