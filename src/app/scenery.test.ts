@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { Box3, Group, Mesh, Vector3 } from 'three'
+import { Box3, Float32BufferAttribute, Group, Mesh, Vector3 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { expect, test } from 'vitest'
 import { tankBounds } from '../domain/tank/dimensions'
@@ -7,6 +7,7 @@ import { createTerrain } from '../domain/tank/terrain'
 import { quietForestSeed, quietForestTank, quietForestTerrain } from '../presets/quietForest'
 import { modelCatalog, quietForestObstacles, quietForestPlacements } from '../presets/quietForestModels'
 import { placeModels } from '../scene/modelPlacement'
+import { swayPlant } from '../scene/plants/sway'
 
 const tank = tankBounds(quietForestTank)
 const terrain = createTerrain(quietForestTerrain(quietForestSeed), tank)
@@ -50,6 +51,34 @@ test('부모보다 먼저 나열된 활착 수초도 부모의 이동·회전·�
   expect(plant.position).toEqual(local)
   expect(after).not.toEqual(before)
   expect(after).toEqual(wood.localToWorld(local))
+})
+
+test('지면 위 정점이 없으면 휘어짐을 계산하지 않는다', () => {
+  const mesh = new Mesh()
+  mesh.geometry.setAttribute('position', new Float32BufferAttribute([0, -0.01, 0, 0, 0, 0], 3))
+  swayPlant(mesh, { value: 0 })
+  expect(mesh.geometry.hasAttribute('plantBend')).toBe(false)
+})
+
+test.each(['stem-a', 'carpet-a', 'anubias-a'] as const)('%s의 뿌리는 고정되고 끝으로 갈수록 더 많이 휜다', async id => {
+  const data = await readFile('public' + modelCatalog[id])
+  const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, '')
+  const mesh = scene.getObjectByProperty('isMesh', true) as Mesh
+  swayPlant(mesh, { value: 0 })
+  const position = mesh.geometry.getAttribute('position')
+  const bend = mesh.geometry.getAttribute('plantBend')
+  const heights = Array.from({ length: position.count }, (_, i) => position.getY(i))
+  const top = Math.max(...heights)
+  expect(heights.some(y => y <= 0)).toBe(true)
+  expect(top).toBeGreaterThan(0)
+  heights.forEach((y, i) => {
+    const weight = Math.max(0, y) / top
+    expect(bend.getX(i) / top).toBeCloseTo(weight ** 2, 6)
+    expect(bend.getY(i)).toBeCloseTo(2 * weight, 6)
+  })
+  const copy = mesh.clone()
+  expect(copy.geometry).toBe(mesh.geometry)
+  expect(copy.material).toBe(mesh.material)
 })
 
 test('실제 GLB 정점이 수조 안에 있고 돌·유목의 각 삼각형은 배치된 충돌 구체 안에 있다', async () => {

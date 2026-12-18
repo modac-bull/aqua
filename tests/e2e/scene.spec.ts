@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import type { InstancedMesh, Scene } from 'three'
+import type { InstancedMesh, Mesh, Scene } from 'three'
 
 declare global {
   interface Window {
@@ -142,7 +142,7 @@ test('창 비율과 드래그에 관계없이 수조와 소일 사이 모래길�
       await page.setViewportSize({ width, height })
       await checkScene(canvas, width, height)
       await expect(page.locator('output')).toHaveCount(0)
-      const before = await canvas.screenshot({ path: info.outputPath(`p012-${width}x${height}.png`) })
+      const before = await canvas.screenshot({ path: info.outputPath(`p013-${width}x${height}.png`) })
 
       await page.mouse.move(width * 0.35, height * 0.42)
       await page.mouse.down()
@@ -155,6 +155,44 @@ test('창 비율과 드래그에 관계없이 수조와 소일 사이 모래길�
   }
 })
 
+test('수초 84포기가 재질 3개를 공유하며 뿌리 위치를 유지한 채 흔들린다', async ({ page }, info) => {
+  await freezeWater(page)
+  const canvas = page.locator('canvas')
+  const isolated = '/?fish=off&ripples=off&caustics=off&bubbles=off'
+  const dev = info.project.name === 'dev'
+  const read = () => page.evaluate(() => {
+    const materials = new Set()
+    let plants = 0
+    let moving = 0
+    window.observedScene!.getObjectByName('scenery')!.traverse(node => {
+      if (!(node as Mesh).isMesh) return
+      const mesh = node as Mesh
+      if (mesh.geometry.hasAttribute('plantBend')) moving++
+      if (!['carpet-a', 'stem-a', 'anubias-a'].includes(mesh.parent!.name)) return
+      materials.add(mesh.material)
+      plants++
+    })
+    return { plants, moving, materials: materials.size }
+  })
+  if (dev) {
+    await page.goto(isolated + '&sway=off')
+    await waitForModels(page)
+    expect(await read()).toEqual({ plants: 84, moving: 0, materials: 3 })
+    const still = await canvas.screenshot({ path: info.outputPath('p013-off.png') })
+    await advanceWater(page)
+    expect((await canvas.screenshot()).equals(still)).toBe(true)
+  }
+  await page.goto(dev ? isolated : '/?sway=off')
+  await waitForModels(page)
+  const initial = await readPlacements(page)
+  const before = await canvas.screenshot({ path: info.outputPath('p013-start.png') })
+  await advanceWater(page)
+  const after = await canvas.screenshot({ path: info.outputPath('p013-sway.png') })
+  expect(after.equals(before)).toBe(false)
+  expect(await readPlacements(page)).toEqual(initial)
+  expect(await read()).toEqual({ plants: 84, moving: 84, materials: 3 })
+})
+
 test('열 마리의 몸통과 지느러미가 함께 움직이고 개발 모드에서만 유영을 끈다', async ({ page }, info) => {
   await freezeWater(page)
   const canvas = page.locator('canvas')
@@ -163,9 +201,9 @@ test('열 마리의 몸통과 지느러미가 함께 움직이고 개발 모드�
     await page.goto('/?fish=off')
     await waitForModels(page)
     expect(await page.evaluate(() => !!window.observedScene!.getObjectByName('fish'))).toBe(false)
-    await canvas.screenshot({ path: info.outputPath('p012-off.png') })
+    await canvas.screenshot({ path: info.outputPath('p013-fish-off.png') })
   }
-  await page.goto(dev ? '/?ripples=off&caustics=off&bubbles=off' : '/?fish=off')
+  await page.goto(dev ? '/?ripples=off&caustics=off&bubbles=off&sway=off' : '/?fish=off')
   await waitForModels(page)
   await waitForFish(page)
   const read = () => page.evaluate(() => {
@@ -225,6 +263,7 @@ test('잔물결과 카스틱은 개발 설정에 따라 각 영역에서만 부�
       params.set('bubbles', 'off')
       params.set('attenuation', 'off')
       params.set('fish', 'off')
+      params.set('sway', 'off')
       await page.goto('/?' + params)
       await waitForModels(page)
       const canvas = page.locator('canvas')
@@ -267,7 +306,7 @@ test('수중 감쇠와 기포를 따로 끄고 기포만 움직여도 버퍼를 
   const dev = info.project.name === 'dev'
   if (dev) {
     for (const [name, query] of [['attenuation', '?bubbles=off'], ['bubbles', '?attenuation=off'], ['dry', '?water=off']]) {
-      await page.goto('/' + query + '&fish=off')
+      await page.goto('/' + query + '&fish=off&sway=off')
       await waitForModels(page)
       const effects = await page.evaluate(() => {
         const scene = window.observedScene!
@@ -277,7 +316,7 @@ test('수중 감쇠와 기포를 따로 끄고 기포만 움직여도 버퍼를 
       if (name !== 'dry') await canvas.screenshot({ path: info.outputPath(`p009-${name}.png`) })
     }
   }
-  await page.goto(dev ? '/?ripples=off&caustics=off&fish=off' : '/?bubbles=off&attenuation=off')
+  await page.goto(dev ? '/?ripples=off&caustics=off&fish=off&sway=off' : '/?bubbles=off&attenuation=off')
   await waitForModels(page)
   const before = await canvas.screenshot()
   const buffer = await page.evaluateHandle(() => {

@@ -9,7 +9,7 @@
 | transparency-probe | 반투명 시험체 | 실행 시 생성 | [TransparencyProbe](../src/scene/TransparencyProbe.tsx) · Three.js 구 | 외부 모델·텍스처 없음 | P-007 개발 전용, 반지름 16mm, 불투명도 72% |
 | terrain | 소일 언덕·모래길 | 절차 생성 | [지형 격자](../src/presets/quietForest.ts) · [메시](../src/scene/terrainGeometry.ts) · [입자 텍스처](../src/scene/TerrainMesh.tsx) | 외부 모델·텍스처 없음 | P-005 정면 검증, 삼각형 17,152개와 256×256 텍스처 1장 |
 | rock-a, wood-a | 돌·유목 | 절차 제작 GLB | AQUA · Codex | 외부 모델·텍스처 없음 | P-006 시제품, 최종 검수 대기 |
-| carpet-a, stem-a, anubias-a | 수초 3종 | 절차 제작 GLB | AQUA · Codex | 외부 모델·텍스처 없음 | P-006 시제품, 최종 검수 대기 |
+| carpet-a, stem-a, anubias-a | 수초 3종 | 절차 제작 GLB | AQUA · Codex | 외부 모델·텍스처 없음 | P-006 시제품에 [P-013 수초 변형](../src/scene/plants/sway.ts) 적용, 최종 검수 대기 |
 | 로딩 실패 시 대체 형상 | 누락된 모델 표시 | 실행 시 생성 | [모델 로더](../src/scene/models.ts) · Three.js 기본 지오메트리 | 외부 모델·텍스처 없음 | 임시, 콘솔에 해당 ID와 원인 기록 |
 | neon-tetra | 유영 | 절차 제작 GLB | AQUA · Codex [네온테트라](../public/assets/models/neon-tetra.glb) | 외부 모델·텍스처 없음 | P-010 시제품, 몸통·지느러미 공통 정점 변형, 최종 검수 대기 |
 | guppy, corydoras | MVP 생물 | 개별 모델 | — | — | 미확보 |
@@ -47,3 +47,7 @@ Codex가 [아트 디렉션](../docs/03-art-direction.md)을 바탕으로 Python 
 [돌·유목의 로컬 충돌체](../src/presets/quietForestModels.ts)는 기존 GLB에서 산출했다. 돌은 반지름 56mm의 구 1개, 유목은 가지와 뿌리를 따라 반지름 16~37mm의 구 26개를 썼다. 배치의 회전·위치·배율을 반영한 구 34개가 돌 8개와 유목 1개의 삼각형 25,748개를 모두 감싸는지 [검사](../src/app/scenery.test.ts)했다. 구가 표면보다 튀어나온 부분에서는 통로가 좁아진다. 수초에는 충돌체가 없다.
 
 네온테트라는 꼬리의 최대 진폭 4.45mm와 회전 지연에 따른 변위 3.5mm를 합쳐도 반지름 22mm 안에 몸통과 지느러미가 들어오는지 [검사](../src/app/swim.test.ts)했다. GLB 또는 꼬리 변형을 변경하면 다시 확인한다.
+
+## P-013 수초 변형 · 2026-12-18
+
+기존 GLB 원본을 유지했다. 세 모델의 로컬 Y축에서 뿌리 기준은 0이고 잎 끝의 최고 높이는 전경 24mm, 활착 46mm, 후경 159mm다. [변형 가중치와 기울기](../src/scene/plants/sway.ts)를 로딩 시 모델별로 한 번 계산한다. 지면 아래와 부착점은 고정하고 잎 끝은 수류를 따라 휜다. 모델 교체 시 뿌리 원점과 축, [실제 정점 가중치](../src/app/scenery.test.ts)를 다시 확인한다.

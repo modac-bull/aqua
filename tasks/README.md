@@ -1,6 +1,12 @@
 # 작업 진행표
 
-**M4 · P-012 장애물 회피 완료**. 다음 작업은 [M5 · P-013 수초 변형](prototype/M5.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+**M5 · P-013 수초 변형 완료**. 다음 작업은 [P-014 환경음](prototype/M5.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+
+### P-013 검증 기록 · 2026-12-18
+
+- [시제품 GLB 3종](../qa/assets.md)에 [정점 변형](../src/scene/plants/sway.ts)을 적용했다. 뿌리에서 잰 높이의 제곱에 비례해 잎이 휘며 포기의 월드 위치마다 위상이 다르다. 기존 물의 시계를 공유한다. 개발 화면에서 `?sway=off`로 수초 변형만 끌 수 있다.
+- [P-012 정면](../qa/captures/p012-1280x720.png)과 같은 구도의 [5초 시점](../qa/captures/p013-1280x720.png)과 [10초 영상](../qa/captures/p013-sway.webm)을 기록했다. [GPU 측정](../qa/performance.md)에서 뿌리 정점 6,808개가 고정되고 84포기의 잎 끝이 모두 움직였다. 수초 재질 3개, 장면 그리기 호출 126회를 유지했다.
+- `npm run typecheck`, `npm run lint`, `npm run test`(78건), `npm run build`, `npm run test:e2e`(24건) 통과. Chrome과 자동화용 WebKit에서 탭 숨김·복귀를 모의했다. Safari 실기기, 기준 환경의 60분 성능과 최종 실사 품질은 미검증이다. 기존 Vite 번들 크기 경고가 남아 있다.
 
 ### P-012 검증 기록 · 2026-12-18
 
@@ -96,7 +102,7 @@
 | [P-010](prototype/M4.md) | 유영 애니메이션 | 완료 | [급정지·회전 검사](../src/domain/fish/swim.test.ts), [몸통·꼬리 연결 검사](../src/app/swim.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [유영 영상](../qa/captures/p010-swim.webm) 기록. 다음 P-011 |
 | [P-011](prototype/M4.md) | 3D 군집 | 완료 | [군집 규칙](../src/domain/fish/steering.test.ts)과 [10마리 고정 틱 검사](../src/app/swim.test.ts) 통과. 겹침 분리와 20·30·60 FPS별 1,800틱 일치, [10초 영상](../qa/captures/p011-swim.webm) 확인. 다음 P-012 |
 | [P-012](prototype/M4.md) | 장애물 회피 | 완료 | [경계·통로 검사](../src/domain/fish/avoidance.test.ts), [충돌체 검증](../src/app/scenery.test.ts) 통과. [60분 분량 모의 실행](../qa/performance.md)에서 관통·지속 갇힘 0건. 다음 P-013 |
-| [P-013](prototype/M5.md) | 수초 변형 | 대기 | — |
+| [P-013](prototype/M5.md) | 수초 변형 | 완료 | [뿌리·가중치 검사](../src/app/scenery.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [84포기 잎 끝 이동·재질 3개 공유 확인](../qa/performance.md). 다음 P-014 |
 | [P-014](prototype/M5.md) | 환경음 | 대기 | — |
 | [P-015](prototype/M6.md) | 품질 프리셋 | 대기 | — |
 | [P-016](prototype/M6.md) | 프레임과 탭 수명 | 대기 | — |
