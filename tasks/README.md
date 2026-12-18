@@ -1,6 +1,13 @@
 # 작업 진행표
 
-**M4 · P-010 유영 애니메이션 완료**. 다음 작업은 [P-011 3D 군집](prototype/M4.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+**M4 · P-011 3D 군집 완료**. 다음 작업은 [P-012 장애물 회피](prototype/M4.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+
+### P-011 검증 기록 · 2026-12-18
+
+- [P-010 개별 시험 경로](../qa/captures/p010-swim.webm)를 [이웃과의 응집·정렬·분리 및 탐색](../src/domain/fish/steering.ts)으로 교체했다. [정면 캡처](../qa/captures/p011-1280x720.png)와 [군집 영상](../qa/captures/p011-swim.webm)은 기존 구도와 [시제품 GLB 6종](../qa/assets.md)을 유지했다.
+- [고정 틱 검사](../src/app/swim.test.ts)에서 seed 42로 10분간 18,000틱을 실행했다. 10마리의 위치·속도·자세가 매 틱 유한했다. 같은 위치와 속도로 시작한 두 마리의 X축 간격은 1초 뒤 2cm를 넘었다. 20·30·60 FPS로 각각 60초를 입력하면 1,800틱 후 열 마리의 상태가 일치했다.
+- [측정 기록](../qa/performance.md)에서 렌더 호출과 삼각형 수는 P-010과 같았다. 낮은 수역의 탐색 위치를 조정했고 방향 전환 중 순간적으로 머리와 이동 방향이 어긋나는 경우가 남았다. 장애물 회피는 P-012 범위다.
+- `npm run typecheck`, `npm run lint`, `npm run test`(68건), `npm run build`, `npm run test:e2e`(22건)를 통과했다. Chrome과 자동화용 WebKit의 숨김·복귀를 모의했다. Safari 실기기, 기준 환경 60분 성능, 최종 실사 품질은 미검증이다.
 
 ### P-010 검증 기록 · 2026-12-18
 
@@ -80,7 +87,7 @@
 | [P-008](prototype/M3.md) | 잔물결·카스틱 | 완료 | [시계 검사](../src/scene/water/clock.test.ts)와 [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. 효과별 비활성화, 밝기 변화와 [정면 렌더 비용](../qa/performance.md) 확인. 다음 P-009 |
 | [P-009](prototype/M3.md) | 수중 거리와 기포 | 완료 | [수면 경계와 재사용 검사](../src/app/bubbles.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [두 주기 실측](../qa/performance.md)에서 기포 810회 재사용, 버퍼 1,280바이트 유지. 다음 P-010 |
 | [P-010](prototype/M4.md) | 유영 애니메이션 | 완료 | [급정지·회전 검사](../src/domain/fish/swim.test.ts), [몸통·꼬리 연결 검사](../src/app/swim.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [유영 영상](../qa/captures/p010-swim.webm) 기록. 다음 P-011 |
-| [P-011](prototype/M4.md) | 3D 군집 | 대기 | — |
+| [P-011](prototype/M4.md) | 3D 군집 | 완료 | [군집 규칙](../src/domain/fish/steering.test.ts)과 [10마리 고정 틱 검사](../src/app/swim.test.ts) 통과. 겹침 분리와 20·30·60 FPS별 1,800틱 일치, [10초 영상](../qa/captures/p011-swim.webm) 확인. 다음 P-012 |
 | [P-012](prototype/M4.md) | 장애물 회피 | 대기 | — |
 | [P-013](prototype/M5.md) | 수초 변형 | 대기 | — |
 | [P-014](prototype/M5.md) | 환경음 | 대기 | — |

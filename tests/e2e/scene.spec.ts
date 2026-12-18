@@ -142,7 +142,7 @@ test('창 비율과 드래그에 관계없이 수조와 소일 사이 모래길�
       await page.setViewportSize({ width, height })
       await checkScene(canvas, width, height)
       await expect(page.locator('output')).toHaveCount(0)
-      const before = await canvas.screenshot({ path: info.outputPath(`p010-${width}x${height}.png`) })
+      const before = await canvas.screenshot({ path: info.outputPath(`p011-${width}x${height}.png`) })
 
       await page.mouse.move(width * 0.35, height * 0.42)
       await page.mouse.down()
@@ -163,7 +163,7 @@ test('열 마리의 몸통과 지느러미가 함께 움직이고 개발 모드�
     await page.goto('/?fish=off')
     await waitForModels(page)
     expect(await page.evaluate(() => !!window.observedScene!.getObjectByName('fish'))).toBe(false)
-    await canvas.screenshot({ path: info.outputPath('p010-off.png') })
+    await canvas.screenshot({ path: info.outputPath('p011-off.png') })
   }
   await page.goto(dev ? '/?ripples=off&caustics=off&bubbles=off' : '/?fish=off')
   await waitForModels(page)
@@ -190,6 +190,12 @@ test('열 마리의 몸통과 지느러미가 함께 움직이고 개발 모드�
   expect(new Set(moved.phases).size).toBe(10)
   expect(moved.phases).not.toEqual(initial.phases)
   expect(moved.matrices).not.toEqual(initial.matrices)
+  for (let i = 0; i < moved.count; i++) {
+    const offset = 16 * i + 12
+    const position = moved.matrices.slice(offset, offset + 3)
+    expect(position.every(Number.isFinite)).toBe(true)
+    expect(position).not.toEqual(initial.matrices.slice(offset, offset + 3))
+  }
   expect(after.equals(before)).toBe(false)
 })
 

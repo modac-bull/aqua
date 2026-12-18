@@ -1,49 +1,52 @@
-import { advancePose, type SwimPose } from '../domain/fish/swim'
+import { explore, flock } from '../domain/fish/steering'
+import { advancePose } from '../domain/fish/swim'
 
 const hz = 30
-const tau = 2 * Math.PI
-
-// P-010의 개별 유영 시험 경로. 각 개체는 다른 개체의 위치를 읽지 않는다.
-const starts = [3.38, -0.94, 2.36, 0.08, -0.48, 4.22, 0.48, -0.13, 2.85, -0.58]
-type Frame = SwimPose & { x: number, y: number, z: number }
-
-function position(frame: Frame, i: number, t: number) {
-  const angle = starts[i] + t * (0.36 + 0.04 * (i % 3)) + 0.12 * Math.sin(1.4 * t + i)
-  frame.x = (0.158 + 0.019 * (i % 4)) * Math.sin(angle)
-  frame.y = 0.19 + i * 0.011 + 0.008 * Math.sin(t * 0.84 + i * 0.5)
-  frame.z = 0.11 + 0.032 * Math.cos(angle)
-}
+const maxSpeed = 0.115
+const maxAcceleration = 0.24
 
 export function createSwimPreview(seed: number) {
-  const fish = starts.map((_, i) => {
+  const fish = Array.from({ length: 10 }, (_, i) => {
+    const phase = 2 * Math.PI * ((seed * 0.137 + i * 0.618) % 1)
     const previous = {
-      x: 0, y: 0, z: 0, yaw: 0, pitch: 0, phase: tau * ((seed * 0.137 + i * 0.618) % 1),
-      amplitude: 0.002, bend: 0,
+      x: (i % 4 - 1.5) * 0.061 + 0.014 * Math.cos(phase),
+      y: 0.19 + Math.floor(i / 4) * 0.045 + 0.011 * Math.sin(phase),
+      z: 0.112 + 0.011 * Math.sin(phase),
+      vx: 0.055, vy: 0, vz: 0,
+      yaw: 0, pitch: 0, phase, amplitude: 0.002, bend: 0,
     }
-    position(previous, i, 0)
-    const current = { ...previous }
-    position(current, i, 1 / hz)
-    const dx = current.x - previous.x
-    const dz = current.z - previous.z
-    previous.yaw = Math.atan2(-dz, dx)
-    previous.pitch = Math.atan2(current.y - previous.y, Math.hypot(dx, dz))
-    Object.assign(current, previous)
-    return { previous, current }
+    return { previous, current: { ...previous }, phase }
   })
-
+  const snapshot = fish.map(item => item.previous)
   let tick = 0
   let remainder = 0
+
   function step() {
-    tick++
+    // 모든 개체가 같은 틱의 이웃을 보도록 먼저 버퍼를 복사한다.
+    for (const item of fish) Object.assign(item.previous, item.current)
+    const time = tick / hz
     for (let i = 0; i < fish.length; i++) {
-      const { previous, current } = fish[i]
-      Object.assign(previous, current)
-      position(current, i, tick / hz)
-      advancePose(current, (current.x - previous.x) * hz, (current.y - previous.y) * hz,
-        (current.z - previous.z) * hz, 1 / hz)
+      const { previous: p, current: c, phase } = fish[i]
+      const ax = flock(snapshot, i, 'x') + explore(p, 'x', time, phase)
+      const ay = flock(snapshot, i, 'y') + explore(p, 'y', time, phase)
+      const az = flock(snapshot, i, 'z') + explore(p, 'z', time, phase)
+      const dt = maxAcceleration / Math.max(maxAcceleration, Math.hypot(ax, ay, az)) / hz
+      const vx = p.vx + ax * dt
+      const vz = p.vz + az * dt
+      // 수평으로 감속해 돌아설 때 수직으로 곤두서지 않도록 한다.
+      const rise = 0.45 * Math.hypot(vx, vz)
+      const vy = Math.max(-rise, Math.min(rise, p.vy + ay * dt))
+      const scale = maxSpeed / Math.max(maxSpeed, Math.hypot(vx, vy, vz))
+      c.vx = vx * scale
+      c.vy = vy * scale
+      c.vz = vz * scale
+      c.x += c.vx / hz
+      c.y += c.vy / hz
+      c.z += c.vz / hz
+      advancePose(c, c.vx, c.vy, c.vz, 1 / hz)
     }
+    tick++
   }
-  step()
 
   function advance(ms: number) {
     if (!Number.isFinite(ms) || ms <= 0) return
@@ -53,7 +56,7 @@ export function createSwimPreview(seed: number) {
       remainder -= 1000
     }
   }
-  return { fish, advance, get alpha() { return remainder / 1000 } }
+  return { fish, advance, get tick() { return tick }, get alpha() { return remainder / 1000 } }
 }
 
 export type SwimPreview = ReturnType<typeof createSwimPreview>
