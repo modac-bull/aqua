@@ -1,6 +1,12 @@
 # 작업 진행표
 
-**M5 · P-013 수초 변형 완료**. 다음 작업은 [P-014 환경음](prototype/M5.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+**M5 · P-014 환경음 완료**. 다음 작업은 [M6 · P-015 품질 프리셋](prototype/M6.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+
+### P-014 검증 기록 · 2026-12-18
+
+- [정면 화면](../qa/captures/p014-1280x720.png)에서 [스피커 버튼](../src/app/AmbientSound.tsx)을 누르면 [직접 합성한 수면·여과기 루프](../qa/assets.md)가 시작된다. [재생 제어](../src/scene/audio/ambience.ts)는 80ms 페이드, 탭 숨김 시 즉시 정지, 음소거 유지, 해제 시 타이머·이벤트·오디오 정리를 담당한다.
+- 개발·프로덕션에서 빠른 연속 입력이 한 번만 반영되던 문제를 수정하고 [회귀 검사](../tests/e2e/audio.spec.ts)에 포함했다. Chrome과 자동화용 WebKit에서 [숨김·복귀 모의 및 재마운트](../qa/performance.md) 후 활성 컨텍스트 1개와 두 음원 각 1개를 확인했다. 오디오 시작 거부 후에도 다시 켤 수 있다.
+- `npm run typecheck`, `npm run lint`, `npm run test`(79건), `npm run build`, `npm run test:e2e`(28건) 통과. 기존 Vite 번들 크기 경고가 남았다. Safari 실기기와 이어폰·스피커 장시간 청취는 미검증이다.
 
 ### P-013 검증 기록 · 2026-12-18
 
@@ -103,7 +109,7 @@
 | [P-011](prototype/M4.md) | 3D 군집 | 완료 | [군집 규칙](../src/domain/fish/steering.test.ts)과 [10마리 고정 틱 검사](../src/app/swim.test.ts) 통과. 겹침 분리와 20·30·60 FPS별 1,800틱 일치, [10초 영상](../qa/captures/p011-swim.webm) 확인. 다음 P-012 |
 | [P-012](prototype/M4.md) | 장애물 회피 | 완료 | [경계·통로 검사](../src/domain/fish/avoidance.test.ts), [충돌체 검증](../src/app/scenery.test.ts) 통과. [60분 분량 모의 실행](../qa/performance.md)에서 관통·지속 갇힘 0건. 다음 P-013 |
 | [P-013](prototype/M5.md) | 수초 변형 | 완료 | [뿌리·가중치 검사](../src/app/scenery.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [84포기 잎 끝 이동·재질 3개 공유 확인](../qa/performance.md). 다음 P-014 |
-| [P-014](prototype/M5.md) | 환경음 | 대기 | — |
+| [P-014](prototype/M5.md) | 환경음 | 완료 | [루프 경계·진폭 검사](../src/scene/audio/loops.test.ts), [재생·음소거·재마운트 검사](../tests/e2e/audio.spec.ts) 통과. [숨김 중 오디오 시각 변화 0ms](../qa/performance.md). 다음 P-015 |
 | [P-015](prototype/M6.md) | 품질 프리셋 | 대기 | — |
 | [P-016](prototype/M6.md) | 프레임과 탭 수명 | 대기 | — |
 | [P-017](prototype/M6.md) | 계측 | 대기 | — |

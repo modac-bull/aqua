@@ -16,7 +16,7 @@
 | studio | 무한 배경·받침대·접촉 그림자 | 절차 생성 | [Studio](../src/scene/Studio.tsx) · Three.js와 Drei | 외부 모델·텍스처 없음 | P-004 정면 구도 확인, 그림자는 정적 표현 |
 | ripples, caustics | 수면 반사·바닥 빛무늬 | 절차 생성 | AQUA · Codex [파형과 투영](../src/scene/water/shaders.ts) · [빛무늬](../src/scene/water/caustics.ts) | 외부 입력 파일·후처리 없음 | P-008 수면 노멀과 256×256 단일 채널 텍스처 1장, 수심에 따라 대비 감소 |
 | bubbles | 양쪽에서 올라오는 공기방울 | 실행 시 생성 | AQUA · Codex [기포 표면](../src/scene/water/Bubbles.tsx) · [상승 경로](../src/scene/water/bubbleMotion.ts) | 외부 입력 파일·후처리 없음 | P-009 정면용 평면 20개가 64×64 텍스처 1장과 재질을 공유 |
-| water, filter | 환경음 | 직접 녹음 또는 이용 가능한 음원 | — | — | 미확보 |
+| water, filter | 환경음 | 실행 시 합성 | AQUA · Codex [수면·여과기 루프](../src/scene/audio/loops.ts) | 외부 음원·표기 대상 없음 | P-014 재생·정지 확인, 장시간 청취 검수 대기 |
 
 한 개의 파일마다 원본 주소·취득일·라이선스 근거·필요한 표기·변경 내역·배포 경로를 적는다. AI 보조 제작은 도구, 입력 자료의 출처와 후처리도 기록한다. 외부 공개 전 게임 포함 배포와 웹에서의 파일 제공 조건을 확인한다.
 
@@ -51,3 +51,9 @@ Codex가 [아트 디렉션](../docs/03-art-direction.md)을 바탕으로 Python 
 ## P-013 수초 변형 · 2026-12-18
 
 기존 GLB 원본을 유지했다. 세 모델의 로컬 Y축에서 뿌리 기준은 0이고 잎 끝의 최고 높이는 전경 24mm, 활착 46mm, 후경 159mm다. [변형 가중치와 기울기](../src/scene/plants/sway.ts)를 로딩 시 모델별로 한 번 계산한다. 지면 아래와 부착점은 고정하고 잎 끝은 수류를 따라 휜다. 모델 교체 시 뿌리 원점과 축, [실제 정점 가중치](../src/app/scenery.test.ts)를 다시 확인한다.
+
+## P-014 환경음 · 2026-12-18
+
+Codex가 [사운드 기준](../docs/03-art-direction.md)에 맞춰 TypeScript로 작성한 합성 원본이다. seed 42로 생성한 잡음의 주파수 대역을 좁힌 뒤 수면에는 짧은 기포 공명을, 여과기에는 60·120Hz 모터음을 더했다. 반복 경계에서도 잡음 필터와 기포의 파형이 이어진다. 녹음·외부 샘플·별도 후처리는 없으며 앱 코드에 포함된다.
+
+처음 소리를 켤 때 24kHz 모노 PCM 두 개를 생성한다. 수면 11초와 여과기 7초를 [Web Audio](../src/scene/audio/ambience.ts)로 함께 반복한다. [경계와 진폭 검사](../src/scene/audio/loops.test.ts)를 통과했다. 이어폰·스피커에서 반복 피로와 음색은 검수 대기다.

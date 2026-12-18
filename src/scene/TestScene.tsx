@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber'
-import { Component, createRef } from 'react'
+import { Component, createRef, type ReactNode } from 'react'
 import type { SwimPreview } from '../application/swimPreview'
 import type { Terrain } from '../domain/tank/terrain'
 import { NeonTetras } from './fish/NeonTetras'
@@ -23,7 +23,7 @@ const showBubbles = showWater && settings?.get('bubbles') !== 'off'
 const showFish = settings?.get('fish') !== 'off'
 const showSway = settings?.get('sway') !== 'off'
 
-type SceneProps = SceneryProps & { terrain: Terrain, swim: SwimPreview, fishUrl: string }
+type SceneProps = SceneryProps & { terrain: Terrain, swim: SwimPreview, fishUrl: string, children?: ReactNode }
 
 export class TestScene extends Component<SceneProps> {
   state = { failed: false }
@@ -83,6 +83,7 @@ export class TestScene extends Component<SceneProps> {
           <Scenery placements={this.props.placements} catalog={this.props.catalog} phase={showSway ? this.water.phase : undefined} />
           {(probe === 'light' || probe === 'dark') && <TransparencyProbe tank={this.props.terrain.bounds} />}
         </Canvas>
+        {this.props.children}
         {debug && <label>렌더 프레임 <output ref={this.frames} /></label>}
       </>
     )

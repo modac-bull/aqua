@@ -31,3 +31,24 @@ label {
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
+
+.ambient-sound {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 10px;
+  border: 1px solid #e5eae426;
+  border-radius: 2rem;
+  color: #d1ded7;
+  background: #111716a6;
+  cursor: pointer;
+}
+
+.ambient-sound:hover,
+.ambient-sound:focus-visible {
+  background: #243c2b;
+  color: #fff;
+}

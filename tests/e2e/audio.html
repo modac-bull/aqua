@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <link rel="icon" href="data:,">
+    <title>환경음 재마운트 검사</title>
+  </head>
+  <body>
+    <main></main>
+    <button id="restart">다시 시작</button>
+    <script type="module">
+      import { createElement, StrictMode } from 'react'
+      import { createRoot } from 'react-dom/client'
+      import { AmbientSound } from '../../src/app/AmbientSound'
+
+      const root = createRoot(document.querySelector('main'))
+      let key = 0
+      function restart() {
+        root.render(createElement(StrictMode, null, createElement(AmbientSound, { key: ++key })))
+      }
+      document.querySelector('#restart').onclick = restart
+      restart()
+    </script>
+  </body>
+</html>

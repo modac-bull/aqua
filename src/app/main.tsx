@@ -6,6 +6,7 @@ import { createTerrain } from '../domain/tank/terrain'
 import { quietForestSeed, quietForestTank, quietForestTerrain } from '../presets/quietForest'
 import { modelCatalog, neonTetraUrl, quietForestObstacles, quietForestPlacements } from '../presets/quietForestModels'
 import { TestScene } from '../scene/TestScene'
+import { AmbientSound } from './AmbientSound'
 import './style.css'
 
 const tank = tankBounds(quietForestTank)
@@ -15,6 +16,8 @@ const swim = createSwimPreview(quietForestSeed, terrain, quietForestObstacles(pl
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <TestScene terrain={terrain} placements={placements} catalog={modelCatalog} swim={swim} fishUrl={neonTetraUrl} />
+    <TestScene terrain={terrain} placements={placements} catalog={modelCatalog} swim={swim} fishUrl={neonTetraUrl}>
+      <AmbientSound />
+    </TestScene>
   </StrictMode>,
 )
