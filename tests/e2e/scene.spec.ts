@@ -76,6 +76,11 @@ async function advanceWater(page: Page) {
   })
 }
 
+function captureTank(canvas: Locator, path?: string) {
+  // 자동으로 사라지는 도구가 장면의 픽셀 차이로 집계되지 않게 한다.
+  return canvas.screenshot({ path, style: '.view-controls { display: none !important }' })
+}
+
 async function checkScene(canvas: Locator, width: number, height: number) {
   await expect(canvas).toHaveJSProperty('width', width)
   await expect(canvas).toHaveJSProperty('height', height)
@@ -84,7 +89,7 @@ async function checkScene(canvas: Locator, width: number, height: number) {
 
   // 중앙을 가로·세로로 훑어 유리의 네 변, 수면 반사선, 받침대 아래의 어두운 발을 찾는다.
   await expect.poll(async () => {
-    const png = await canvas.screenshot()
+    const png = await captureTank(canvas)
     return canvas.evaluate(async (_, data) => {
       const image = new Image()
       image.src = 'data:image/png;base64,' + data
@@ -143,15 +148,15 @@ test('창 비율과 드래그에 관계없이 수조와 소일 사이 모래길�
       await page.setViewportSize({ width, height })
       await checkScene(canvas, width, height)
       await expect(page.locator('output')).toHaveCount(0)
-      const before = await canvas.screenshot({ path: info.outputPath(`p013-${width}x${height}.png`) })
+      const before = await captureTank(canvas, info.outputPath(`p013-${width}x${height}.png`))
 
       await page.mouse.move(width * 0.35, height * 0.42)
       await page.mouse.down()
       await page.mouse.move(width * 0.65, height * 0.58, { steps: 10 })
-      const during = await canvas.screenshot()
+      const during = await captureTank(canvas)
       await page.mouse.up()
       expect(during.equals(before), '드래그 중 정면 고정').toBe(true)
-      expect((await canvas.screenshot()).equals(before), '드래그 종료 후 정면 고정').toBe(true)
+      expect((await captureTank(canvas)).equals(before), '드래그 종료 후 정면 고정').toBe(true)
     })
   }
 })
@@ -179,16 +184,16 @@ test('수초 84포기가 재질 3개를 공유하며 뿌리 위치를 유지한 
     await page.goto(isolated + '&sway=off')
     await waitForModels(page)
     expect(await read()).toEqual({ plants: 84, moving: 0, materials: 3 })
-    const still = await canvas.screenshot({ path: info.outputPath('p013-off.png') })
+    const still = await captureTank(canvas, info.outputPath('p013-off.png'))
     await advanceWater(page)
-    expect((await canvas.screenshot()).equals(still)).toBe(true)
+    expect((await captureTank(canvas)).equals(still)).toBe(true)
   }
   await page.goto(dev ? isolated : '/?sway=off')
   await waitForModels(page)
   const initial = await readPlacements(page)
-  const before = await canvas.screenshot({ path: info.outputPath('p013-start.png') })
+  const before = await captureTank(canvas, info.outputPath('p013-start.png'))
   await advanceWater(page)
-  const after = await canvas.screenshot({ path: info.outputPath('p013-sway.png') })
+  const after = await captureTank(canvas, info.outputPath('p013-sway.png'))
   expect(after.equals(before)).toBe(false)
   expect(await readPlacements(page)).toEqual(initial)
   expect(await read()).toEqual({ plants: 84, moving: 84, materials: 3 })
@@ -202,7 +207,7 @@ test('열 마리의 몸통과 지느러미가 함께 움직이고 개발 모드�
     await page.goto('/?fish=off')
     await waitForModels(page)
     expect(await page.evaluate(() => !!window.observedScene!.getObjectByName('fish'))).toBe(false)
-    await canvas.screenshot({ path: info.outputPath('p013-fish-off.png') })
+    await captureTank(canvas, info.outputPath('p013-fish-off.png'))
   }
   await page.goto(dev ? '/?ripples=off&caustics=off&bubbles=off&sway=off' : '/?fish=off')
   await waitForModels(page)
@@ -220,9 +225,9 @@ test('열 마리의 몸통과 지느러미가 함께 움직이고 개발 모드�
     }
   })
   const initial = await read()
-  const before = await canvas.screenshot()
+  const before = await captureTank(canvas)
   await advanceWater(page)
-  const after = await canvas.screenshot()
+  const after = await captureTank(canvas)
   const moved = await read()
   expect(initial.linked && moved.linked).toBe(true)
   expect(moved.count).toBe(10)
@@ -268,9 +273,9 @@ test('잔물결과 카스틱은 개발 설정에 따라 각 영역에서만 부�
       await page.goto('/?' + params)
       await waitForModels(page)
       const canvas = page.locator('canvas')
-      const before = await canvas.screenshot({ path: info.outputPath(`p008-${name}.png`) })
+      const before = await captureTank(canvas, info.outputPath(`p008-${name}.png`))
       await advanceWater(page)
-      const after = await canvas.screenshot()
+      const after = await captureTank(canvas)
       const changes = await page.evaluate(async frames => {
         const images = await Promise.all(frames.map(async data => {
           const image = new Image()
@@ -314,19 +319,19 @@ test('수중 감쇠와 기포를 따로 끄고 기포만 움직여도 버퍼를 
         return { attenuation: !!scene.fog, bubbles: !!scene.getObjectByName('bubbles') }
       })
       expect(effects).toEqual({ attenuation: name === 'attenuation', bubbles: name === 'bubbles' })
-      if (name !== 'dry') await canvas.screenshot({ path: info.outputPath(`p009-${name}.png`) })
+      if (name !== 'dry') await captureTank(canvas, info.outputPath(`p009-${name}.png`))
     }
   }
   await page.goto(dev ? '/?ripples=off&caustics=off&fish=off&sway=off' : '/?bubbles=off&attenuation=off')
   await waitForModels(page)
-  const before = await canvas.screenshot()
+  const before = await captureTank(canvas)
   const buffer = await page.evaluateHandle(() => {
     const mesh = window.observedScene!.getObjectByName('bubbles') as InstancedMesh
     const array = mesh.instanceMatrix.array
     return { array, initial: array.slice() }
   })
   await advanceWater(page)
-  expect((await canvas.screenshot()).equals(before)).toBe(false)
+  expect((await captureTank(canvas)).equals(before)).toBe(false)
   const result = await page.evaluate(({ array, initial }) => {
     const scene = window.observedScene!
     const mesh = scene.getObjectByName('bubbles') as InstancedMesh
@@ -372,7 +377,7 @@ test('반투명 시험체는 개발 화면에서만 물과 전면 유리 뒤에 
     for (const z of [-132, -66, 0, 66, 132]) {
       if (z !== -132) await page.keyboard.press('ArrowDown')
       await expect.poll(() => frame.jsonValue()).toEqual({ order, z: z / 1000 })
-      const png = await canvas.screenshot({ path: info.outputPath(`p007-${background}-${z}.png`) })
+      const png = await captureTank(canvas, info.outputPath(`p007-${background}-${z}.png`))
       // 정면에서 지름 40~45px인 시험체가 수면 경계에 잘리지 않아야 한다.
       const { visible, bright, red } = await canvas.evaluate(async (_, data) => {
         const image = new Image()
@@ -516,6 +521,7 @@ test('품질 전환 시 같은 수조에서 실픽셀과 렌더 상한만 바뀐
   await page.goto('/')
   await waitForModels(page)
   await waitForFish(page)
+  await page.keyboard.press('Tab')
   const quality = page.getByRole('combobox', { name: '화면 품질' })
   const canvas = page.locator('canvas')
   await expect(quality).toHaveValue('Balanced')
@@ -553,6 +559,69 @@ test('품질 전환 시 같은 수조에서 실픽셀과 렌더 상한만 바뀐
     })
     expect(renders).toBe(fps / 5)
   }
+})
+
+test('전체 화면에서 숨긴 도구를 포인터와 키보드로 복원하고 Esc와 버튼으로 종료한다', async ({ page }) => {
+  await freezeWater(page)
+  await page.goto('/')
+  await waitForFish(page)
+  const controls = page.locator('.view-controls')
+  const enter = page.getByRole('button', { name: '전체 화면', exact: true })
+  const exit = page.getByRole('button', { name: '전체 화면 종료' })
+  const quality = page.getByRole('combobox', { name: '화면 품질' })
+  const school = () => page.evaluate(() => window.observedScene!.getObjectByName('neon-tetra')!.uuid)
+  const original = await school()
+  const fullscreen = () => page.evaluate(() => document.fullscreenElement === document.documentElement)
+
+  await page.mouse.move(400, 300)
+  await quality.selectOption('Ambient')
+  await enter.click()
+  await expect.poll(fullscreen).toBe(true)
+  await expect(exit).toBeVisible()
+  await expect(controls).toBeHidden({ timeout: 7000 })
+  await page.mouse.move(420, 320)
+  await expect(exit).toBeVisible()
+  await expect(controls).toBeHidden({ timeout: 7000 })
+  await page.keyboard.press('Tab')
+  await expect(quality).toBeFocused()
+  await expect(controls).toHaveAttribute('data-idle', '', { timeout: 7000 })
+  await expect(quality).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect.poll(fullscreen).toBe(false)
+  await expect(enter).toBeVisible()
+  await enter.press('Enter')
+  await expect.poll(fullscreen).toBe(true)
+  await exit.click()
+  await expect.poll(fullscreen).toBe(false)
+  await expect(quality).toHaveValue('Ambient')
+  expect(await school()).toBe(original)
+})
+
+test('전체 화면 거부 후 창 모드를 유지하고 재시도와 브라우저 종료를 반영한다', async ({ page }) => {
+  await page.goto('/')
+  const enter = page.getByRole('button', { name: '전체 화면', exact: true })
+  await page.evaluate(() => {
+    const root = document.documentElement
+    const request = root.requestFullscreen.bind(root)
+    root.requestFullscreen = () => {
+      root.requestFullscreen = request
+      return Promise.reject(new DOMException('요청 거부', 'NotAllowedError'))
+    }
+  })
+  await enter.click()
+  await expect(page.getByRole('status')).toContainText('전체 화면을 사용할 수 없습니다')
+  expect(await page.evaluate(() => document.fullscreenElement)).toBeNull()
+  await expect(page.locator('canvas')).toBeVisible()
+  await enter.click()
+  await expect(page.getByRole('button', { name: '전체 화면 종료' })).toBeVisible()
+  await expect(page.getByRole('status')).toHaveCount(0)
+  await page.evaluate(() => document.exitFullscreen())
+  await expect(enter).toBeVisible()
+  await page.mouse.click(400, 300)
+  await expect(page.locator('.view-controls')).toBeHidden({ timeout: 7000 })
+  await page.keyboard.press('Shift+Tab')
+  await expect(enter).toBeFocused()
+  expect(await enter.evaluate(button => button.matches(':focus-visible'))).toBe(true)
 })
 
 test('개발용 계측이 실제 렌더와 일치하고 숨김 구간을 따로 표시한다', async ({ page }, info) => {

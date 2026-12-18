@@ -68,8 +68,19 @@ h1 {
   color-scheme: dark;
 }
 
-.view-controls select,
-.ambient-sound {
+.view-controls[data-idle]:not(:has(:focus-visible, .fullscreen-status)) {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .view-controls[data-idle] {
+    transition: opacity 180ms, visibility 0s 180ms;
+  }
+}
+
+.view-controls :is(button, select) {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -84,4 +95,16 @@ h1 {
 .view-controls :is(button, select):is(:hover, :focus-visible) {
   background: #243c2b;
   color: #fff;
+}
+
+.fullscreen-status {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  right: 0;
+  width: max-content;
+  max-width: calc(100vw - 3rem);
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  background: #111716e6;
+  font-size: 0.8125rem;
 }

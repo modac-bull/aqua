@@ -6,7 +6,7 @@ import { createTerrain } from '../domain/tank/terrain'
 import { quietForestSeed, quietForestTank, quietForestTerrain } from '../presets/quietForest'
 import { modelCatalog, neonTetraUrl, quietForestObstacles, quietForestPlacements } from '../presets/quietForestModels'
 import { TestScene } from '../scene/TestScene'
-import { AmbientSound } from './AmbientSound'
+import { ViewControls } from './ViewControls'
 import './style.css'
 
 const tank = tankBounds(quietForestTank)
@@ -27,7 +27,7 @@ function Aquarium() {
       terrain={terrain} placements={placements} catalog={modelCatalog} swim={swim}
       fishUrl={neonTetraUrl} quality={quality}
     >
-      <div className="view-controls">
+      <ViewControls>
         <select
           aria-label="화면 품질"
           title="화면 품질"
@@ -36,8 +36,7 @@ function Aquarium() {
         >
           {presets.map(preset => <option key={preset.name}>{preset.name}</option>)}
         </select>
-        <AmbientSound />
-      </div>
+      </ViewControls>
     </TestScene>
   )
 }

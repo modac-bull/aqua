@@ -1,6 +1,12 @@
 # 작업 진행표
 
-**M6 · P-017 계측 완료**. 다음 작업은 [P-018 전체 화면](prototype/M6.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+**M6 · P-018 전체 화면 완료**. 다음 작업은 [M7 · P-019 통합 검증](prototype/M7.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+
+### P-018 검증 기록 · 2026-12-18
+
+- [전체 화면 버튼](../src/app/FullscreenButton.tsx)으로 진입하고 같은 버튼이나 Esc로 종료한다. [감상 도구](../src/app/ViewControls.tsx)는 입력이 없으면 4초 뒤에 숨고 포인터나 키보드로 복원된다. 키보드 포커스가 있는 동안은 계속 표시한다.
+- [도구 표시](../qa/captures/p018-1280x720.png)와 [전체 화면](../qa/captures/p018-fullscreen.png)을 같은 구도에서 비교했다. [Chrome·WebKit 검사](../qa/performance.md)에서 Tab·Shift+Tab 복귀와 전환 전후 어군·자원 수 유지를 확인했다. 요청 거부를 모의해 창 모드 유지와 재시도도 확인했다.
+- `npm run typecheck`, `npm run lint`, `npm run test`(87건), `npm run build`, `npm run test:e2e`(36건) 통과. 기존 Vite 번들 크기 경고가 남았다. Safari 실기기, 운영체제의 실제 권한 거부, 기준 장치 60분 성능은 미검증이다.
 
 ### P-017 검증 기록 · 2026-12-18
 
@@ -131,7 +137,7 @@
 | [P-015](prototype/M6.md) | 품질 프리셋 | 완료 | [시계 검사](../src/scene/water/clock.test.ts), [전환·객체 유지 검사](../tests/e2e/scene.spec.ts) 통과. [실픽셀·렌더 수 기록](../qa/performance.md), High 평균 56.6 FPS. 다음 P-016 |
 | [P-016](prototype/M6.md) | 프레임과 탭 수명 | 완료 | [예약 취소](../src/scene/water/clock.test.ts)·[유영 자세 유지](../src/app/swim.test.ts)·[오디오 복귀](../tests/e2e/audio.spec.ts) 검사 통과. [반복 전환 실측](../qa/performance.md). 다음 P-017 |
 | [P-017](prototype/M6.md) | 계측 | 완료 | [표본 경계·p95 검사](../src/scene/renderWindow.test.ts), [실제 렌더·패널 제거 검사](../tests/e2e/scene.spec.ts) 통과. [활성·숨김 분리 실측](../qa/performance.md). 다음 P-018 |
-| [P-018](prototype/M6.md) | 전체 화면 | 대기 | — |
+| [P-018](prototype/M6.md) | 전체 화면 | 완료 | [자동 숨김·키보드와 포인터 복귀·Esc 종료·거부 후 재시도 검사](../tests/e2e/scene.spec.ts) 통과. [고정 구도와 자원 수 비교](../qa/performance.md). 다음 P-019 |
 | [P-019](prototype/M7.md) | 통합 검증 | 대기 | — |
 | [P-020](prototype/M7.md) | 진입 판단 | 대기 | — |
 
