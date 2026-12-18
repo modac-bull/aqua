@@ -24,12 +24,39 @@ h1 {
   font-size: 1.5rem;
 }
 
-label {
+.render-stats {
   position: absolute;
   top: 1rem;
   left: 1rem;
-  font-size: 0.8125rem;
+  width: 9.25rem;
+  padding: 0.875rem;
+  background: #111716e6;
+  border: 1px solid #e5eae426;
+  border-radius: 0.75rem;
+  font-size: 0.78rem;
+  line-height: 1.6;
   font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.render-stats header,
+.render-stats dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 0;
+}
+
+.render-stats h2 {
+  margin: 0.5rem 0 0.25rem;
+  border-top: 1px solid #e5eae426;
+  padding-top: 0.5rem;
+  color: #a5c9b4;
+  font-size: inherit;
+}
+
+.render-stats dd {
+  margin: 0;
+  text-align: right;
 }
 
 .view-controls {

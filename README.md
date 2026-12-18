@@ -2,7 +2,7 @@
 
 실사형 담수 어항을 꾸미고, 물고기가 그 공간에서 살아가는 모습을 감상하는 데스크톱 웹 게임.
 
-**현재 단계**  [M6 · P-016 프레임과 탭 수명](tasks/prototype/M6.md)을 완료했다. [정면 장면](qa/captures/p015-1280x720.png)에서 네온테트라 10마리가 돌과 유목 사이를 헤엄치고 수초 84포기가 물결을 따라 흔들린다. [10초 영상](qa/captures/p013-sway.webm)에서 전경과 후경 수초의 움직임을 비교할 수 있다. 수조 내부 폭·깊이·높이는 60×30×36cm, 수위는 33cm다. 다음 작업은 [P-017 계측](tasks/prototype/M6.md)이다.
+**현재 단계**  [M6 · P-017 계측](tasks/prototype/M6.md)을 완료했다. [정면 장면](qa/captures/p015-1280x720.png)에서 네온테트라 10마리가 돌과 유목 사이를 헤엄치고 수초 84포기가 물결을 따라 흔들린다. [10초 영상](qa/captures/p013-sway.webm)에서 전경과 후경 수초의 움직임을 비교할 수 있다. 수조 내부 폭·깊이·높이는 60×30×36cm, 수위는 33cm다. 다음 작업은 [P-018 전체 화면](tasks/prototype/M6.md)이다.
 
 seed 42로 [배치](src/presets/quietForestModels.ts)와 [군집의 초기 위치와 위상](src/application/swimPreview.ts)을 재현한다. [군집 규칙](src/domain/fish/steering.ts)과 [장애물 회피](src/domain/fish/avoidance.ts)는 초당 30회 계산한다. 현재 사용하는 [GLB 6종](qa/assets.md)은 직접 제작한 시제품이다. 로딩에 실패하면 해당 종류만 임시 형상으로 바뀌며 브라우저 콘솔에서 모델 ID와 원인을 확인할 수 있다.
 
@@ -21,7 +21,9 @@ npm run dev
 
 처음에는 소리가 꺼져 있다. 오른쪽 아래 스피커 버튼을 누르면 잔물결과 낮은 여과기 소리가 함께 들린다. 키보드로는 Tab으로 버튼을 선택하고 Enter나 스페이스바로 켜고 끈다. 탭을 숨기면 재생이 멈추고 돌아오면 직전의 음소거 상태를 유지한다. 새로고침하면 다시 꺼진 상태로 시작한다.
 
-개발 서버에서 [수초 흔들림](http://127.0.0.1:5173/?sway=off), [물고기](http://127.0.0.1:5173/?fish=off), [거리 감쇠](http://127.0.0.1:5173/?attenuation=off), [기포](http://127.0.0.1:5173/?bubbles=off), [잔물결](http://127.0.0.1:5173/?ripples=off), [카스틱](http://127.0.0.1:5173/?caustics=off)을 각각 끌 수 있다. [프레임 표시](http://127.0.0.1:5173/?debug)는 장면을 그린 누적 횟수다. [수초만 움직이는 화면](http://127.0.0.1:5173/?fish=off&bubbles=off&ripples=off&caustics=off)에서 잎을 관찰할 수 있다. [움직이는 요소를 모두 끄면](http://127.0.0.1:5173/?debug&fish=off&bubbles=off&ripples=off&caustics=off&sway=off) 화면이 바뀔 때만 다시 그린다.
+개발 서버의 [렌더 통계](http://127.0.0.1:5173/?debug)는 왼쪽 위에 누적 렌더 수와 최근 최대 60초의 활성·숨김 시간 및 구간별 렌더 수를 표시한다. 활성 평균 FPS와 간격 p95(ms)는 숨김 구간을 제외한다. 마지막 렌더의 그리기 호출과 삼각형 수, 텍스처와 지오메트리 수도 함께 표시한다. 화면은 초당 한 번 갱신한다. [디버그 끄기](http://127.0.0.1:5173/?debug=off)와 기본 화면, 프로덕션에서는 통계가 나타나지 않는다.
+
+개발 서버에서 [수초 흔들림](http://127.0.0.1:5173/?sway=off), [물고기](http://127.0.0.1:5173/?fish=off), [거리 감쇠](http://127.0.0.1:5173/?attenuation=off), [기포](http://127.0.0.1:5173/?bubbles=off), [잔물결](http://127.0.0.1:5173/?ripples=off), [카스틱](http://127.0.0.1:5173/?caustics=off)을 각각 끌 수 있다. [수초만 움직이는 화면](http://127.0.0.1:5173/?fish=off&bubbles=off&ripples=off&caustics=off)에서 잎을 관찰할 수 있다. [움직이는 요소를 모두 끄면](http://127.0.0.1:5173/?debug&fish=off&bubbles=off&ripples=off&caustics=off&sway=off) 화면이 바뀔 때만 다시 그린다.
 
 개발 서버의 [어두운 배경](http://127.0.0.1:5173/?probe=dark)과 [밝은 배경](http://127.0.0.1:5173/?probe=light)에서 반투명 시험체를 옮길 수 있다. ←·→로 좌우 이동하고 ↑로 뒤쪽 유리, ↓로 전면 유리에 접근한다. 주소 뒤에 `&glass=off` 또는 `&water=off`를 붙여 유리와 물을 각각 숨길 수 있다. 프로덕션은 이 설정을 무시한다.
 

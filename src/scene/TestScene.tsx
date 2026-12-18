@@ -3,6 +3,7 @@ import { Component, createRef, type ReactNode } from 'react'
 import type { SwimPreview } from '../application/swimPreview'
 import type { Terrain } from '../domain/tank/terrain'
 import { NeonTetras } from './fish/NeonTetras'
+import { RenderStats } from './RenderStats'
 import { Scenery, type SceneryProps } from './Scenery'
 import { Studio } from './Studio'
 import { Tank } from './Tank'
@@ -13,7 +14,7 @@ import { createWaterClock, type FrameRate } from './water/clock'
 import { WaterMotion } from './water/WaterMotion'
 
 const settings = import.meta.env.DEV ? new URLSearchParams(location.search) : null
-const debug = settings?.has('debug')
+const debug = import.meta.env.DEV && settings?.has('debug') && settings.get('debug') !== 'off'
 const probe = settings?.get('probe')
 const showWater = settings?.get('water') !== 'off'
 const showRipples = showWater && settings?.get('ripples') !== 'off'
@@ -34,7 +35,7 @@ type SceneProps = SceneryProps & {
 
 export class TestScene extends Component<SceneProps> {
   state = { failed: false }
-  frames = createRef<HTMLOutputElement>()
+  stats = debug ? createRef<RenderStats>() : null
   water = createWaterClock(showFish ? this.props.swim.advance : undefined)
 
   // 실제 장면의 캔버스에서 한 번 만든 컨텍스트를 Three.js가 그대로 사용한다.
@@ -72,9 +73,7 @@ export class TestScene extends Component<SceneProps> {
           role="img"
           aria-label={showFish ? '네온테트라 10마리가 헤엄치는 60cm 수조 정면' : '수초 사이로 모래길이 이어지는 60cm 수조 정면'}
           scene={debug ? {
-            onAfterRender: renderer => {
-              if (this.frames.current) this.frames.current.value = String(renderer.info.render.frame)
-            },
+            onAfterRender: renderer => this.stats?.current?.record(renderer),
           } : undefined}
         >
           <Studio tank={this.props.terrain.bounds} bright={probe === 'light'} attenuation={attenuation} />
@@ -95,7 +94,7 @@ export class TestScene extends Component<SceneProps> {
           {(probe === 'light' || probe === 'dark') && <TransparencyProbe tank={this.props.terrain.bounds} />}
         </Canvas>
         {this.props.children}
-        {debug && <label>렌더 프레임 <output ref={this.frames} /></label>}
+        {debug && <RenderStats ref={this.stats} />}
       </>
     )
   }

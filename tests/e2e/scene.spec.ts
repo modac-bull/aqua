@@ -555,20 +555,64 @@ test('품질 전환 시 같은 수조에서 실픽셀과 렌더 상한만 바뀐
   }
 })
 
-test('개발 모드에서만 실제 렌더 프레임 수가 증가한다', async ({ page }, info) => {
+test('개발용 계측이 실제 렌더와 일치하고 숨김 구간을 따로 표시한다', async ({ page }, info) => {
   await page.goto('/?debug')
   const frames = page.locator('output')
+  const panel = page.getByRole('complementary', { name: '렌더 통계' })
   await expect(page.locator('canvas')).toHaveJSProperty('width', 1280)
   if (info.project.name === 'production') {
+    await expect(panel).toHaveCount(0)
     await expect(frames).toHaveCount(0)
     return
   }
   await waitForModels(page)
+  await waitForFish(page)
+  const counts = await page.evaluate(() => new Promise<number[]>(resolve => {
+    const scene = window.observedScene!
+    const previous = scene.onAfterRender
+    scene.onAfterRender = function (...args) {
+      scene.onAfterRender = previous
+      previous.apply(this, args)
+      const { render, memory } = args[0].info
+      resolve([render.calls, render.triangles, memory.textures, memory.geometries])
+    }
+  }))
+  expect(counts.every(n => n > 0)).toBe(true)
+  await expect(panel.locator('h2').first()).toHaveText(/최근 \d+\.\d초/)
+  await expect(panel.locator('dl').last().locator('dd')).toHaveText(
+    counts.map((count, i) => count.toLocaleString('ko-KR') + (i === 0 ? '회' : '개')),
+  )
   await expect(frames).toHaveText(/^[1-9]\d*$/)
   const before = Number(await frames.textContent())
   await expect.poll(async () => Number(await frames.textContent())).toBeGreaterThan(before)
+  const sample = panel.locator('dl').first()
+  await expect(sample.locator('dd')).toHaveText([/^\d+회$/, '0회', /^\d+\.\d FPS$/, /^\d+\.\d ms$/])
+  // 모의 숨김은 브라우저 자체의 RAF를 멈추지 않아 직전 요청이 완료될 수 있다.
+  const hiddenRenders = await page.evaluate(async () => {
+    const scene = window.observedScene!
+    const previous = scene.onAfterRender
+    let count = 0
+    scene.onAfterRender = function (...args) {
+      if (document.hidden) count++
+      previous.apply(this, args)
+    }
+    for (const value of [true, false]) {
+      Object.defineProperty(document, 'hidden', { value, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+      if (value) await new Promise(resolve => setTimeout(resolve, 350))
+    }
+    scene.onAfterRender = previous
+    return count
+  })
+  expect(hiddenRenders).toBeLessThanOrEqual(1)
+  await expect(sample.locator('dt').nth(1)).toHaveText(/^숨김 (?!0\.0초)\d+\.\d초$/)
+  await expect(sample.locator('dd').nth(1)).toHaveText(`${hiddenRenders}회`)
   await page.setViewportSize({ width: 960, height: 540 })
   await expect(page.locator('canvas')).toHaveJSProperty('width', 960)
+  await page.goto('/?debug=off')
+  await expect(page.locator('canvas')).toHaveJSProperty('width', 960)
+  await expect(panel).toHaveCount(0)
+  await expect(frames).toHaveCount(0)
 })
 
 for (const failure of ['null', 'throw']) {
