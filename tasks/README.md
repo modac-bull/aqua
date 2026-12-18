@@ -1,6 +1,13 @@
 # 작업 진행표
 
-**M3 · P-007 유리와 물의 투명도 완료**. 다음 작업은 [P-008 잔물결·카스틱](prototype/M3.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+**M3 · P-008 잔물결·카스틱 완료**. 다음 작업은 [P-009 수중 거리와 기포](prototype/M3.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+
+### P-008 검증 기록 · 2026-12-18
+
+- 기존 [시제품 GLB 5종](../qa/assets.md)과 정면 구도를 유지했다. 수면 노멀과 지형에 투영한 빛무늬가 같은 [파형](../src/scene/water/shaders.ts)을 사용한다. 수심에 따라 빛무늬의 대비를 낮추고 탭을 숨기면 [물의 시계](../src/scene/water/clock.ts)를 멈춘다.
+- Chromium 160, 1280×720, DPR 1에서 [둘 다 끔](../qa/captures/p007-1280x720.png)·[잔물결만](../qa/captures/p008-ripples.png)·[카스틱만](../qa/captures/p008-caustics.png)·[둘 다 켬](../qa/captures/p008-1280x720.png)을 비교했다. 둘 다 끈 캡처는 P-007과 바이트 단위로 일치했다. 프로덕션은 개발용 끄기 설정을 무시하고 두 효과를 모두 표시했다.
+- 네 조합에서 37프레임씩 확인했다. 꺼진 영역은 변하지 않았다. Chrome 159에서 두 효과를 켜고 60초 주기 경계를 포함한 1,802프레임을 확인했을 때 밝기 급변은 관측되지 않았다. [동일 구도 측정](../qa/performance.md)에서 두 효과를 켜면 GPU 시간 중앙값이 1.95ms에서 2.10ms로 늘었다. 그리기 호출 123회와 삼각형 146,052개는 같았다.
+- `npm run typecheck`, `npm run lint`, `npm run test`(54건), `npm run build`, `npm run test:e2e`(16건) 모두 통과했다. 유목 누락 시 캡처 시간 초과가 한 번 발생해 장면 비교 시각을 고정하고 개발·프로덕션에서 각각 두 번씩 재검사한 뒤 전체 검사를 통과했다. Safari 실기기와 장시간 성능은 미검증이다. 기존 Vite 번들 크기, `THREE.Clock`, 헤드리스 `ReadPixels` 경고는 남아 있다.
 
 ### P-007 검증 기록 · 2026-12-17
 
@@ -56,7 +63,7 @@
 | [P-005](prototype/M2.md) | 지형·재질 | 완료 | [격자·보간 검사](../src/domain/tank/terrain.test.ts), [메시 높이·경계 검사](../src/app/terrain.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [모래길과 소일](../qa/captures/p005-1280x720.png) 확인. 다음 P-006 |
 | [P-006](prototype/M2.md) | 모델 로딩·배치 | 완료 | [GLB 및 부착 검사](../src/app/scenery.test.ts)와 [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [시제품 93개 배치](../qa/captures/p006-1280x720.png) 재현, 유목 누락 시 대체·진단 확인. 다음 P-007 |
 | [P-007](prototype/M3.md) | 유리와 물의 투명도 | 완료 | [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [어두운 배경](../qa/captures/p007-dark-after.png)과 [밝은 배경](../qa/captures/p007-light-after.png)에서 다섯 깊이의 시험체 표시와 유리 합성 순서 확인. 다음 P-008 |
-| [P-008](prototype/M3.md) | 잔물결·카스틱 | 대기 | — |
+| [P-008](prototype/M3.md) | 잔물결·카스틱 | 완료 | [시계 검사](../src/scene/water/clock.test.ts)와 [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. 효과별 비활성화, 밝기 변화와 [정면 렌더 비용](../qa/performance.md) 확인. 다음 P-009 |
 | [P-009](prototype/M3.md) | 수중 거리와 기포 | 대기 | — |
 | [P-010](prototype/M4.md) | 유영 애니메이션 | 대기 | — |
 | [P-011](prototype/M4.md) | 3D 군집 | 대기 | — |

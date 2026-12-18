@@ -2,7 +2,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { Scene } from 'three'
 
 declare global {
-  interface Window { observedScene?: Scene }
+  interface Window {
+    observedScene?: Scene
+    waterTimeMs: number
+  }
 }
 
 test.beforeEach(async ({ page, baseURL }) => {
@@ -47,6 +50,15 @@ async function readPlacements(page: Page) {
 
 async function waitForModels(page: Page) {
   await expect.poll(async () => (await readPlacements(page)).length).toBe(93)
+}
+
+async function freezeWater(page: Page) {
+  // 브라우저는 계속 그리되 비교할 장면의 애니메이션 시각만 고정한다.
+  await page.addInitScript(() => {
+    const request = window.requestAnimationFrame.bind(window)
+    window.waterTimeMs = 0
+    window.requestAnimationFrame = callback => request(() => callback(window.waterTimeMs))
+  })
 }
 
 async function checkScene(canvas: Locator, width: number, height: number) {
@@ -106,6 +118,7 @@ async function checkScene(canvas: Locator, width: number, height: number) {
 }
 
 test('창 비율과 드래그에 관계없이 수조와 소일 사이 모래길이 정면에 보인다', async ({ page }, info) => {
+  await freezeWater(page)
   await page.goto('/')
   await waitForModels(page)
   const canvas = page.locator('canvas')
@@ -114,7 +127,7 @@ test('창 비율과 드래그에 관계없이 수조와 소일 사이 모래길�
       await page.setViewportSize({ width, height })
       await checkScene(canvas, width, height)
       await expect(page.locator('output')).toHaveCount(0)
-      const before = await canvas.screenshot({ path: info.outputPath(`p007-${width}x${height}.png`) })
+      const before = await canvas.screenshot({ path: info.outputPath(`p008-${width}x${height}.png`) })
 
       await page.mouse.move(width * 0.35, height * 0.42)
       await page.mouse.down()
@@ -127,7 +140,61 @@ test('창 비율과 드래그에 관계없이 수조와 소일 사이 모래길�
   }
 })
 
+test('잔물결과 카스틱은 개발 설정에 따라 각 영역에서만 부드럽게 움직인다', async ({ page }, info) => {
+  await freezeWater(page)
+  const off = '?ripples=off&caustics=off'
+  const cases = info.project.name === 'dev' ? [
+    { name: 'off', query: off, surface: false, floor: false },
+    { name: 'ripples', query: '?caustics=off', surface: true, floor: false },
+    { name: 'caustics', query: '?ripples=off', surface: false, floor: true },
+    { name: 'both', query: '', surface: true, floor: true },
+  ] : [{ name: 'both', query: off, surface: true, floor: true }]
+
+  for (const { name, query, surface, floor } of cases) {
+    await test.step(name, async () => {
+      await page.goto('/' + query)
+      await waitForModels(page)
+      const canvas = page.locator('canvas')
+      const before = await canvas.screenshot({ path: info.outputPath(`p008-${name}.png`) })
+      await page.evaluate(async () => {
+        for (let i = 1; i <= 6; i++) {
+          window.waterTimeMs = i * 100
+          await new Promise(requestAnimationFrame)
+        }
+      })
+      const after = await canvas.screenshot()
+      const changes = await page.evaluate(async frames => {
+        const images = await Promise.all(frames.map(async data => {
+          const image = new Image()
+          image.src = 'data:image/png;base64,' + data
+          await image.decode()
+          const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')!
+          ctx.drawImage(image, 0, 0)
+          return ctx
+        }))
+        function compare(y: number, height: number) {
+          const [a, b] = images.map(ctx => ctx.getImageData(240, y, 800, height).data)
+          let changed = 0
+          let delta = 0
+          for (let i = 1; i < a.length; i += 4) {
+            if (a[i] !== b[i]) changed++
+            delta += b[i] - a[i]
+          }
+          return { changed, meanShift: Math.abs(delta) / (800 * height) }
+        }
+        return [compare(143, 30), compare(425, 159)]
+      }, [before.toString('base64'), after.toString('base64')])
+      for (const [i, enabled] of [surface, floor].entries()) {
+        if (enabled) expect(changes[i].changed).toBeGreaterThan(1000)
+        else expect(changes[i].changed).toBe(0)
+        expect(changes[i].meanShift).toBeLessThan(1)
+      }
+    })
+  }
+})
+
 test('반투명 시험체는 개발 화면에서만 물과 전면 유리 뒤에 보인다', async ({ page }, info) => {
+  await freezeWater(page)
   const canvas = page.locator('canvas')
   if (info.project.name === 'production') {
     await page.goto('/?probe=light&glass=off&water=off')
@@ -205,6 +272,7 @@ test('두 번 재시작해도 원본 모델과 월드 변환 및 부모가 일�
 })
 
 test('유목 GLB 누락 시 유목만 대체하고 활착 수초와 수조를 유지한다', { tag: '@missing-wood' }, async ({ page }) => {
+  await freezeWater(page)
   await page.route('**/wood-a.glb', route => route.fulfill({ status: 404 }))
   await page.goto('/')
   await waitForModels(page)
@@ -227,10 +295,12 @@ test('개발 모드에서만 실제 렌더 프레임 수가 증가한다', async
     await expect(frames).toHaveCount(0)
     return
   }
+  await waitForModels(page)
   await expect(frames).toHaveText(/^[1-9]\d*$/)
   const before = Number(await frames.textContent())
-  await page.setViewportSize({ width: 960, height: 540 })
   await expect.poll(async () => Number(await frames.textContent())).toBeGreaterThan(before)
+  await page.setViewportSize({ width: 960, height: 540 })
+  await expect(page.locator('canvas')).toHaveJSProperty('width', 960)
 })
 
 for (const failure of ['null', 'throw']) {

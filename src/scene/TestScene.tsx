@@ -6,16 +6,22 @@ import { Studio } from './Studio'
 import { Tank } from './Tank'
 import { TerrainMesh } from './TerrainMesh'
 import { TransparencyProbe } from './TransparencyProbe'
+import { createWaterClock } from './water/clock'
+import { WaterMotion } from './water/WaterMotion'
 
 const settings = import.meta.env.DEV ? new URLSearchParams(location.search) : null
 const debug = settings?.has('debug')
 const probe = settings?.get('probe')
+const showWater = settings?.get('water') !== 'off'
+const showRipples = showWater && settings?.get('ripples') !== 'off'
+const showCaustics = showWater && settings?.get('caustics') !== 'off'
 
 type SceneProps = SceneryProps & { terrain: Terrain }
 
 export class TestScene extends Component<SceneProps> {
   state = { failed: false }
   frames = createRef<HTMLOutputElement>()
+  water = createWaterClock()
 
   // 실제 장면의 캔버스에서 한 번 만든 컨텍스트를 Three.js가 그대로 사용한다.
   checkContext = (canvas: HTMLCanvasElement | null) => {
@@ -60,9 +66,11 @@ export class TestScene extends Component<SceneProps> {
           <Tank
             bounds={this.props.terrain.bounds}
             showGlass={settings?.get('glass') !== 'off'}
-            showWater={settings?.get('water') !== 'off'}
+            showWater={showWater}
+            ripplePhase={showRipples ? this.water.phase : undefined}
           />
-          <TerrainMesh terrain={this.props.terrain} />
+          <TerrainMesh terrain={this.props.terrain} causticPhase={showCaustics ? this.water.phase : undefined} />
+          {(showRipples || showCaustics) && <WaterMotion clock={this.water} />}
           <Scenery placements={this.props.placements} catalog={this.props.catalog} />
           {(probe === 'light' || probe === 'dark') && <TransparencyProbe tank={this.props.terrain.bounds} />}
         </Canvas>

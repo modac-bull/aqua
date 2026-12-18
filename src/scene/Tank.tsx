@@ -1,5 +1,6 @@
 import { GradientTexture, GradientType } from '@react-three/drei'
 import type { TankBounds } from '../domain/tank/dimensions'
+import { ripples, type WaterPhase } from './water/shaders'
 
 export const glass = 0.006
 const rim = 0.001
@@ -7,9 +8,9 @@ const rim = 0.001
 // 정면 카메라가 수면 아래에 있다. 수조 내부(기본 순서 0)는 수면 앞, 물의 전면 색층 뒤에 그린다.
 const order = { back: -3, side: -2, surface: -1, water: 1, front: 2, rim: 3 }
 
-type TankProps = { bounds: TankBounds, showGlass?: boolean, showWater?: boolean }
+type TankProps = { bounds: TankBounds, showGlass?: boolean, showWater?: boolean, ripplePhase?: WaterPhase }
 
-export function Tank({ bounds, showGlass = true, showWater = true }: TankProps) {
+export function Tank({ bounds, showGlass = true, showWater = true, ripplePhase }: TankProps) {
   const { left, right, back, front, bottom, top, surface } = bounds
   const width = right - left
   const depth = front - back
@@ -84,7 +85,10 @@ export function Tank({ bounds, showGlass = true, showWater = true }: TankProps) 
         position={[0, surface, 0]} rotation={[Math.PI / 2, 0, 0]}
       >
         <planeGeometry args={[width, depth]} />
-        <meshBasicMaterial transparent opacity={0.86} depthWrite={false} toneMapped={false}>
+        <meshBasicMaterial
+          transparent opacity={0.86} depthWrite={false} toneMapped={false}
+          onBeforeCompile={ripplePhase && (shader => ripples(shader, ripplePhase))}
+        >
           <GradientTexture
             stops={[0, 0.05, 0.12, 0.55, 0.9, 1]}
             colors={['#ffffff', '#cbf8e8', '#366256', '#6e9489', '#78988c', '#d0f6ee']}

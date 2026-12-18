@@ -2,6 +2,8 @@ import { useEffect, useMemo } from 'react'
 import { LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three'
 import type { Terrain } from '../domain/tank/terrain'
 import { terrainGeometry } from './terrainGeometry'
+import { causticTexture } from './water/caustics'
+import { caustics, type WaterPhase } from './water/shaders'
 
 const size = 256
 
@@ -33,13 +35,20 @@ function grainPixels() {
   return pixels
 }
 
-export function TerrainMesh({ terrain }: { terrain: Terrain }) {
+type TerrainProps = { terrain: Terrain, causticPhase?: WaterPhase }
+
+export function TerrainMesh({ terrain, causticPhase }: TerrainProps) {
   const geometry = useMemo(() => terrainGeometry(terrain), [terrain])
   const grains = useMemo(() => grainPixels(), [])
+  const pattern = useMemo(() => causticPhase && causticTexture(), [causticPhase])
   useEffect(() => () => geometry.dispose(), [geometry])
+  useEffect(() => () => pattern?.dispose(), [pattern])
   return (
     <mesh name="terrain" geometry={geometry} receiveShadow>
-      <meshStandardMaterial vertexColors roughness={1}>
+      <meshStandardMaterial
+        vertexColors roughness={1}
+        onBeforeCompile={causticPhase && pattern && (shader => caustics(shader, causticPhase, pattern, terrain.bounds.surface))}
+      >
         <dataTexture
           attach="map" args={[grains, size, size]} wrapS={RepeatWrapping} wrapT={RepeatWrapping}
           magFilter={LinearFilter} minFilter={LinearMipmapLinearFilter} anisotropy={4}
