@@ -1,6 +1,8 @@
 import { Canvas } from '@react-three/fiber'
 import { Component, createRef } from 'react'
+import type { SwimPreview } from '../application/swimPreview'
 import type { Terrain } from '../domain/tank/terrain'
+import { NeonTetras } from './fish/NeonTetras'
 import { Scenery, type SceneryProps } from './Scenery'
 import { Studio } from './Studio'
 import { Tank } from './Tank'
@@ -18,13 +20,14 @@ const showRipples = showWater && settings?.get('ripples') !== 'off'
 const showCaustics = showWater && settings?.get('caustics') !== 'off'
 const attenuation = showWater && settings?.get('attenuation') !== 'off'
 const showBubbles = showWater && settings?.get('bubbles') !== 'off'
+const showFish = settings?.get('fish') !== 'off'
 
-type SceneProps = SceneryProps & { terrain: Terrain }
+type SceneProps = SceneryProps & { terrain: Terrain, swim: SwimPreview, fishUrl: string }
 
 export class TestScene extends Component<SceneProps> {
   state = { failed: false }
   frames = createRef<HTMLOutputElement>()
-  water = createWaterClock()
+  water = createWaterClock(showFish ? this.props.swim.advance : undefined)
 
   // 실제 장면의 캔버스에서 한 번 만든 컨텍스트를 Three.js가 그대로 사용한다.
   checkContext = (canvas: HTMLCanvasElement | null) => {
@@ -58,7 +61,7 @@ export class TestScene extends Component<SceneProps> {
           shadows="percentage"
           frameloop="demand"
           role="img"
-          aria-label="돌과 유목, 수초 사이로 밝은 모래길이 이어지는 60cm 수조 정면"
+          aria-label={showFish ? '네온테트라 10마리가 헤엄치는 60cm 수조 정면' : '수초 사이로 모래길이 이어지는 60cm 수조 정면'}
           scene={debug ? {
             onAfterRender: renderer => {
               if (this.frames.current) this.frames.current.value = String(renderer.info.render.frame)
@@ -74,7 +77,8 @@ export class TestScene extends Component<SceneProps> {
           />
           <TerrainMesh terrain={this.props.terrain} causticPhase={showCaustics ? this.water.phase : undefined} />
           {showBubbles && <Bubbles terrain={this.props.terrain} phase={this.water.phase} />}
-          {(showRipples || showCaustics || showBubbles) && <WaterMotion clock={this.water} />}
+          {showFish && <NeonTetras url={this.props.fishUrl} swim={this.props.swim} />}
+          {(showRipples || showCaustics || showBubbles || showFish) && <WaterMotion clock={this.water} />}
           <Scenery placements={this.props.placements} catalog={this.props.catalog} />
           {(probe === 'light' || probe === 'dark') && <TransparencyProbe tank={this.props.terrain.bounds} />}
         </Canvas>

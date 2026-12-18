@@ -1,6 +1,8 @@
 import type { ModelId, Placement } from '../domain/tank/placement'
 import type { Terrain } from '../domain/tank/terrain'
 
+export const neonTetraUrl = '/assets/models/neon-tetra.glb'
+
 export const modelCatalog: Record<ModelId, string> = {
   'rock-a': '/assets/models/rock-a.glb',
   'wood-a': '/assets/models/wood-a.glb',

@@ -10,8 +10,8 @@
 | terrain | 소일 언덕·모래길 | 절차 생성 | [지형 격자](../src/presets/quietForest.ts) · [메시](../src/scene/terrainGeometry.ts) · [입자 텍스처](../src/scene/TerrainMesh.tsx) | 외부 모델·텍스처 없음 | P-005 정면 검증, 삼각형 17,152개와 256×256 텍스처 1장 |
 | rock-a, wood-a | 돌·유목 | 절차 제작 GLB | AQUA · Codex | 외부 모델·텍스처 없음 | P-006 시제품, 최종 검수 대기 |
 | carpet-a, stem-a, anubias-a | 수초 3종 | 절차 제작 GLB | AQUA · Codex | 외부 모델·텍스처 없음 | P-006 시제품, 최종 검수 대기 |
-| 로딩 실패 시 대체 형상 | 누락된 모델 표시 | 실행 시 생성 | [Scenery](../src/scene/Scenery.tsx) · Three.js 기본 지오메트리 | 외부 모델·텍스처 없음 | 임시, 콘솔에 해당 ID와 원인 기록 |
-| neon-tetra | 군집 | 리깅 가능한 모델 | — | — | 미확보 |
+| 로딩 실패 시 대체 형상 | 누락된 모델 표시 | 실행 시 생성 | [모델 로더](../src/scene/models.ts) · Three.js 기본 지오메트리 | 외부 모델·텍스처 없음 | 임시, 콘솔에 해당 ID와 원인 기록 |
+| neon-tetra | 유영 | 절차 제작 GLB | AQUA · Codex [네온테트라](../public/assets/models/neon-tetra.glb) | 외부 모델·텍스처 없음 | P-010 시제품, 몸통·지느러미 공통 정점 변형, 최종 검수 대기 |
 | guppy, corydoras | MVP 생물 | 개별 모델 | — | — | 미확보 |
 | studio | 무한 배경·받침대·접촉 그림자 | 절차 생성 | [Studio](../src/scene/Studio.tsx) · Three.js와 Drei | 외부 모델·텍스처 없음 | P-004 정면 구도 확인, 그림자는 정적 표현 |
 | ripples, caustics | 수면 반사·바닥 빛무늬 | 절차 생성 | AQUA · Codex [파형과 투영](../src/scene/water/shaders.ts) · [빛무늬](../src/scene/water/caustics.ts) | 외부 입력 파일·후처리 없음 | P-008 수면 노멀과 256×256 단일 채널 텍스처 1장, 수심에 따라 대비 감소 |
@@ -35,3 +35,9 @@
 | [anubias-a.glb](../public/assets/models/anubias-a.glb) | 1,456 | 5 | 넓은 잎과 잎자루를 생성했다. 뿌리 원점을 돌·유목의 로컬 좌표에 맞췄다. |
 
 모두 m 단위, Y 위, +Z 정면이다. 원점은 돌·유목의 지면 접점 부근 또는 수초의 뿌리다. 모델마다 정적 메시와 재질이 하나씩 있으며 별도 텍스처와 애니메이션은 없다. 실제 정점의 수조 경계를 검사했다. 충돌체와 수중 부피는 아직 산정하지 않았다.
+
+## P-010 네온테트라 시제품 · 2026-12-18
+
+Codex가 [아트 디렉션](../docs/03-art-direction.md)을 바탕으로 Python 표준 라이브러리로 형상·노멀·정점 색을 생성했다. 외부 입력 파일이나 제3자 표기 대상은 없다. 생성한 [GLB 원본](../public/assets/models/neon-tetra.glb)을 별도 변환 없이 `/assets/models/neon-tetra.glb`에서 로드한다. 외부 배포와 최종 실사 품질은 검수 대기다.
+
+길이 37mm, 몸 중심 원점, +X가 입, Y가 위, +Z가 관찰자 방향이다. 불투명 몸통 2,770개와 반투명 양면 지느러미 1,112개로 총 3,882개 삼각형을 사용한다. 꼬리 기부는 몸통과 X축으로 약 1mm 겹친다. 별도 텍스처와 내장 애니메이션 없이 [정점 셰이더](../src/scene/fish/tetraMesh.ts)에서 두 메시를 함께 변형한다. 10마리가 지오메트리와 재질 두 쌍을 공유한다.

@@ -1,7 +1,7 @@
 const frameMs = 1000 / 30
 const periodMs = 60_000
 
-export function createWaterClock() {
+export function createWaterClock(advanceSwim?: (ms: number) => void) {
   const phase = { value: 0 }
   let previous: number | undefined
   let elapsed = 0
@@ -16,7 +16,10 @@ export function createWaterClock() {
     }
     if (now + 0.1 < next) return false
     // 긴 정지 뒤에는 밀린 프레임을 몰아 그리지 않고 위상 변화도 제한한다.
-    elapsed = (elapsed + Math.min(100, now - previous)) % periodMs
+    const delta = Math.min(100, now - previous)
+    elapsed = (elapsed + delta) % periodMs
+    // 프레임 간격을 따로 반올림하면 같은 시각에도 유영 틱이 달라진다.
+    advanceSwim?.(Math.floor(now) - Math.floor(previous))
     previous = now
     next += frameMs * (1 + Math.floor((now + 0.1 - next) / frameMs))
     phase.value = (elapsed / periodMs) * 2 * Math.PI

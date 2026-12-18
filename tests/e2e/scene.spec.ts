@@ -26,9 +26,10 @@ test.beforeEach(async ({ page, baseURL }) => {
 test.afterEach(async ({ page, baseURL }, info) => {
   expect(await page.pageErrors()).toEqual([])
   const errors = (await page.consoleMessages()).filter(message => message.type() === 'error')
-  if (info.tags.includes('@missing-wood')) {
+  const missing = info.tags.includes('@missing-wood') ? 'wood-a' : info.tags.includes('@missing-fish') ? 'neon-tetra' : null
+  if (missing) {
     expect(errors).toHaveLength(1)
-    expect(errors[0].location().url).toBe(baseURL + '/assets/models/wood-a.glb')
+    expect(errors[0].location().url).toBe(baseURL + '/assets/models/' + missing + '.glb')
     expect(errors[0].text()).toContain('404')
   } else {
     expect(errors.map(message => message.text())).toEqual([])
@@ -50,6 +51,10 @@ async function readPlacements(page: Page) {
 
 async function waitForModels(page: Page) {
   await expect.poll(async () => (await readPlacements(page)).length).toBe(93)
+}
+
+async function waitForFish(page: Page, name = 'neon-tetra') {
+  await page.waitForFunction(id => window.observedScene?.getObjectByName(id)?.children.length === 2, name)
 }
 
 async function freezeWater(page: Page) {
@@ -130,13 +135,14 @@ test('창 비율과 드래그에 관계없이 수조와 소일 사이 모래길�
   await freezeWater(page)
   await page.goto('/')
   await waitForModels(page)
+  await waitForFish(page)
   const canvas = page.locator('canvas')
   for (const [width, height] of [[1280, 720], [960, 720], [480, 800]]) {
     await test.step(`${width}×${height}`, async () => {
       await page.setViewportSize({ width, height })
       await checkScene(canvas, width, height)
       await expect(page.locator('output')).toHaveCount(0)
-      const before = await canvas.screenshot({ path: info.outputPath(`p009-${width}x${height}.png`) })
+      const before = await canvas.screenshot({ path: info.outputPath(`p010-${width}x${height}.png`) })
 
       await page.mouse.move(width * 0.35, height * 0.42)
       await page.mouse.down()
@@ -147,6 +153,54 @@ test('창 비율과 드래그에 관계없이 수조와 소일 사이 모래길�
       expect((await canvas.screenshot()).equals(before), '드래그 종료 후 정면 고정').toBe(true)
     })
   }
+})
+
+test('열 마리의 몸통과 지느러미가 함께 움직이고 개발 모드에서만 유영을 끈다', async ({ page }, info) => {
+  await freezeWater(page)
+  const canvas = page.locator('canvas')
+  const dev = info.project.name === 'dev'
+  if (dev) {
+    await page.goto('/?fish=off')
+    await waitForModels(page)
+    expect(await page.evaluate(() => !!window.observedScene!.getObjectByName('fish'))).toBe(false)
+    await canvas.screenshot({ path: info.outputPath('p010-off.png') })
+  }
+  await page.goto(dev ? '/?ripples=off&caustics=off&bubbles=off' : '/?fish=off')
+  await waitForModels(page)
+  await waitForFish(page)
+  const read = () => page.evaluate(() => {
+    const group = window.observedScene!.getObjectByName('neon-tetra')!
+    const body = group.getObjectByName('body') as InstancedMesh
+    const fins = group.getObjectByName('fins') as InstancedMesh
+    const wave = body.geometry.getAttribute('swim')
+    const linked = wave === fins.geometry.getAttribute('swim') &&
+      body.instanceMatrix.array.every((v, i) => v === fins.instanceMatrix.array[i])
+    return {
+      linked, count: body.count, phases: Array.from({ length: body.count }, (_, i) => wave.getX(i)),
+      matrices: Array.from(body.instanceMatrix.array),
+    }
+  })
+  const initial = await read()
+  const before = await canvas.screenshot()
+  await advanceWater(page)
+  const after = await canvas.screenshot()
+  const moved = await read()
+  expect(initial.linked && moved.linked).toBe(true)
+  expect(moved.count).toBe(10)
+  expect(new Set(moved.phases).size).toBe(10)
+  expect(moved.phases).not.toEqual(initial.phases)
+  expect(moved.matrices).not.toEqual(initial.matrices)
+  expect(after.equals(before)).toBe(false)
+})
+
+test('네온테트라 GLB 누락 시 임시 몸통과 꼬리를 사용하고 기존 수조를 유지한다', { tag: '@missing-fish' }, async ({ page }) => {
+  await freezeWater(page)
+  await page.route('**/neon-tetra.glb', route => route.fulfill({ status: 404 }))
+  await page.goto('/')
+  await waitForModels(page)
+  await waitForFish(page, 'fallback:neon-tetra')
+  expect(await page.evaluate(() => !!window.observedScene!.getObjectByName('neon-tetra'))).toBe(false)
+  await checkScene(page.locator('canvas'), 1280, 720)
 })
 
 test('잔물결과 카스틱은 개발 설정에 따라 각 영역에서만 부드럽게 움직인다', async ({ page }, info) => {
@@ -164,6 +218,7 @@ test('잔물결과 카스틱은 개발 설정에 따라 각 영역에서만 부�
       const params = new URLSearchParams(query)
       params.set('bubbles', 'off')
       params.set('attenuation', 'off')
+      params.set('fish', 'off')
       await page.goto('/?' + params)
       await waitForModels(page)
       const canvas = page.locator('canvas')
@@ -206,7 +261,7 @@ test('수중 감쇠와 기포를 따로 끄고 기포만 움직여도 버퍼를 
   const dev = info.project.name === 'dev'
   if (dev) {
     for (const [name, query] of [['attenuation', '?bubbles=off'], ['bubbles', '?attenuation=off'], ['dry', '?water=off']]) {
-      await page.goto('/' + query)
+      await page.goto('/' + query + '&fish=off')
       await waitForModels(page)
       const effects = await page.evaluate(() => {
         const scene = window.observedScene!
@@ -216,7 +271,7 @@ test('수중 감쇠와 기포를 따로 끄고 기포만 움직여도 버퍼를 
       if (name !== 'dry') await canvas.screenshot({ path: info.outputPath(`p009-${name}.png`) })
     }
   }
-  await page.goto(dev ? '/?ripples=off&caustics=off' : '/?bubbles=off&attenuation=off')
+  await page.goto(dev ? '/?ripples=off&caustics=off&fish=off' : '/?bubbles=off&attenuation=off')
   await waitForModels(page)
   const before = await canvas.screenshot()
   const buffer = await page.evaluateHandle(() => {

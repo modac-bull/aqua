@@ -1,6 +1,13 @@
 # 작업 진행표
 
-**M3 · P-009 수중 거리와 기포 완료**. 다음 작업은 [M4 · P-010 유영 애니메이션](prototype/M4.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+**M4 · P-010 유영 애니메이션 완료**. 다음 작업은 [P-011 3D 군집](prototype/M4.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+
+### P-010 검증 기록 · 2026-12-18
+
+- [P-009 정면](../qa/captures/p009-1280x720.png)과 같은 1280×720, DPR 1에서 [네온테트라 10마리](../qa/captures/p010-1280x720.png)를 추가했다. Chromium 160에서 `?fish=off`인 개발 화면은 P-009와 바이트 단위로 일치했다. 기본 화면에는 [직접 제작한 시제품 GLB](../qa/assets.md)를 썼다. 파일 누락 시 임시 몸통과 꼬리로 대체했다. 최종 실사 품질은 미검증이다.
+- [개별 시험 경로](../src/application/swimPreview.ts)의 실제 위치 차이로 속도를 구하고 [자세와 꼬리 파형](../src/domain/fish/swim.ts)을 갱신했다. 급정지 시 마지막 방향을 유지하고 반대 방향 재출발과 ±π 경계에서 회전량을 제한했다. 60초 입력에서 한 틱 어긋나던 문제를 누적 시각의 정수 ms 차이로 수정해 20·30·60Hz에서 같은 자세를 확인했다.
+- [10초 영상](../qa/captures/p010-swim.webm)의 300프레임에서 몸통과 지느러미 변환이 일치했다. 확대 검사에서도 24개 위상에 걸쳐 꼬리가 이어졌다. [측정 기록](../qa/performance.md)에서 물고기 10마리의 추가 그리기 호출은 2회였다. 수초와 유목을 지나던 시험 경로를 전경으로 조정했다. 개체 간 상호작용과 장애물 회피는 P-011·P-012 범위다.
+- `npm run typecheck`, `npm run lint`, `npm run test`(62건), `npm run build`, `npm run test:e2e`(22건) 모두 통과했다. Chrome 159와 자동화용 WebKit 27.2에서 숨김·복귀를 모의했다. Safari 실기기와 60분 성능은 미검증이다. 기존 Vite 번들 크기, `THREE.Clock`, 헤드리스 `ReadPixels` 경고가 남아 있다.
 
 ### P-009 검증 기록 · 2026-12-18
 
@@ -72,7 +79,7 @@
 | [P-007](prototype/M3.md) | 유리와 물의 투명도 | 완료 | [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [어두운 배경](../qa/captures/p007-dark-after.png)과 [밝은 배경](../qa/captures/p007-light-after.png)에서 다섯 깊이의 시험체 표시와 유리 합성 순서 확인. 다음 P-008 |
 | [P-008](prototype/M3.md) | 잔물결·카스틱 | 완료 | [시계 검사](../src/scene/water/clock.test.ts)와 [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. 효과별 비활성화, 밝기 변화와 [정면 렌더 비용](../qa/performance.md) 확인. 다음 P-009 |
 | [P-009](prototype/M3.md) | 수중 거리와 기포 | 완료 | [수면 경계와 재사용 검사](../src/app/bubbles.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [두 주기 실측](../qa/performance.md)에서 기포 810회 재사용, 버퍼 1,280바이트 유지. 다음 P-010 |
-| [P-010](prototype/M4.md) | 유영 애니메이션 | 대기 | — |
+| [P-010](prototype/M4.md) | 유영 애니메이션 | 완료 | [급정지·회전 검사](../src/domain/fish/swim.test.ts), [몸통·꼬리 연결 검사](../src/app/swim.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [유영 영상](../qa/captures/p010-swim.webm) 기록. 다음 P-011 |
 | [P-011](prototype/M4.md) | 3D 군집 | 대기 | — |
 | [P-012](prototype/M4.md) | 장애물 회피 | 대기 | — |
 | [P-013](prototype/M5.md) | 수초 변형 | 대기 | — |
