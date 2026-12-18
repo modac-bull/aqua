@@ -4,6 +4,7 @@ import { advancePose } from '../domain/fish/swim'
 import type { Terrain } from '../domain/tank/terrain'
 
 const maxAcceleration = 0.24
+const poseKeys = ['x', 'y', 'z', 'yaw', 'pitch', 'phase', 'amplitude', 'bend'] as const
 
 export function createSwimPreview(seed: number, terrain: Terrain, obstacles: readonly Sphere[]) {
   const move = createFishMover(terrain, obstacles)
@@ -52,7 +53,18 @@ export function createSwimPreview(seed: number, terrain: Terrain, obstacles: rea
       remainder -= 1000
     }
   }
-  return { fish, advance, get tick() { return tick }, get alpha() { return remainder / 1000 } }
+
+  function resetAccumulator() {
+    if (remainder === 0) return
+    // 마지막 화면의 자세를 새 보간 시작점으로 삼고 다음 틱 계산에 쓰는 current는 유지한다.
+    const alpha = remainder / 1000
+    for (const { previous, current } of fish) {
+      for (const key of poseKeys) previous[key] += (current[key] - previous[key]) * alpha
+    }
+    remainder = 0
+  }
+
+  return { fish, advance, resetAccumulator, get tick() { return tick }, get alpha() { return remainder / 1000 } }
 }
 
 export type SwimPreview = ReturnType<typeof createSwimPreview>

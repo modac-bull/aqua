@@ -66,6 +66,10 @@ test('직접 켠 환경음만 탭 복귀 시 이어지고 음소거와 빠른 �
 
   await button.press('Enter')
   await expectSound(page)
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+  await expect.poll(() => state(page)).toEqual(['suspended'])
+  await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
+  await expect.poll(() => state(page)).toEqual(['running'])
   await visibility(page, true)
   await expect.poll(() => state(page)).toEqual(['suspended'])
   await visibility(page, false)

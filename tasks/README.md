@@ -1,6 +1,12 @@
 # 작업 진행표
 
-**M6 · P-015 품질 프리셋 완료**. 다음 작업은 [P-016 프레임과 탭 수명](prototype/M6.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+**M6 · P-016 프레임과 탭 수명 완료**. 다음 작업은 [P-017 계측](prototype/M6.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+
+### P-016 검증 기록 · 2026-12-18
+
+- [가시성 처리](../src/scene/pageVisibility.ts)를 렌더와 오디오가 공유한다. 중복 이벤트를 건너뛰고, 숨길 때 미처 그리지 못한 프레임을 취소한다. 복귀 시 [유영 누산기](../src/application/swimPreview.ts)를 비우고 마지막으로 표시한 자세에서 이어 간다.
+- [Chrome 탭 전환 6회](../qa/performance.md)에서 숨김 중 렌더 0회, 오디오 시각 변화 0ms, 복귀 첫 화면에서 물고기 위치 차이 0mm를 확인했다. [브라우저 검사](../tests/e2e/scene.spec.ts)에서 복귀 후 예약은 1개였고, 고정 구도는 [P-015](../qa/captures/p015-1280x720.png)와 같았다.
+- `npm run typecheck`, `npm run lint`, `npm run test`(82건), `npm run build`, `npm run test:e2e`(32건) 통과. 기존 Vite 번들 크기 경고가 남았다. Safari 실기기, 실제 뒤로 가기 캐시 복원, 기준 장치 60분 성능은 미검증이다.
 
 ### P-015 검증 기록 · 2026-12-18
 
@@ -117,7 +123,7 @@
 | [P-013](prototype/M5.md) | 수초 변형 | 완료 | [뿌리·가중치 검사](../src/app/scenery.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [84포기 잎 끝 이동·재질 3개 공유 확인](../qa/performance.md). 다음 P-014 |
 | [P-014](prototype/M5.md) | 환경음 | 완료 | [루프 경계·진폭 검사](../src/scene/audio/loops.test.ts), [재생·음소거·재마운트 검사](../tests/e2e/audio.spec.ts) 통과. [숨김 중 오디오 시각 변화 0ms](../qa/performance.md). 다음 P-015 |
 | [P-015](prototype/M6.md) | 품질 프리셋 | 완료 | [시계 검사](../src/scene/water/clock.test.ts), [전환·객체 유지 검사](../tests/e2e/scene.spec.ts) 통과. [실픽셀·렌더 수 기록](../qa/performance.md), High 평균 56.6 FPS. 다음 P-016 |
-| [P-016](prototype/M6.md) | 프레임과 탭 수명 | 대기 | — |
+| [P-016](prototype/M6.md) | 프레임과 탭 수명 | 완료 | [예약 취소](../src/scene/water/clock.test.ts)·[유영 자세 유지](../src/app/swim.test.ts)·[오디오 복귀](../tests/e2e/audio.spec.ts) 검사 통과. [반복 전환 실측](../qa/performance.md). 다음 P-017 |
 | [P-017](prototype/M6.md) | 계측 | 대기 | — |
 | [P-018](prototype/M6.md) | 전체 화면 | 대기 | — |
 | [P-019](prototype/M7.md) | 통합 검증 | 대기 | — |

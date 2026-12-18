@@ -1,3 +1,4 @@
+import { watchPageVisibility } from '../pageVisibility'
 import { createLoops, sampleRate } from './loops'
 
 const fadeSeconds = 0.08
@@ -7,13 +8,15 @@ export function createAmbience(onFailure: () => void) {
   const sources: AudioBufferSourceNode[] = []
   let output: GainNode
   let enabled = false
+  let visible = false
+  let unwatch: (() => void) | undefined
   let disposed = false
   let pauseTimer: number | undefined
 
   function dispose() {
     disposed = true
     window.clearTimeout(pauseTimer)
-    document.removeEventListener('visibilitychange', sync)
+    unwatch?.()
     for (const source of sources) {
       source.stop()
       source.disconnect()
@@ -35,7 +38,7 @@ export function createAmbience(onFailure: () => void) {
     const now = context.currentTime
     const gain = output.gain
     gain.cancelScheduledValues(now)
-    if (document.hidden) {
+    if (!visible) {
       // 백그라운드에서는 페이드 타이머를 기다리지 않고 재생 시계를 멈춘다.
       gain.setValueAtTime(0, now)
       suspend()
@@ -61,7 +64,10 @@ export function createAmbience(onFailure: () => void) {
       source.start()
       sources.push(source)
     }
-    document.addEventListener('visibilitychange', sync)
+    unwatch = watchPageVisibility(value => {
+      visible = value
+      if (enabled || !visible) sync()
+    })
   } catch (error) {
     dispose()
     throw error

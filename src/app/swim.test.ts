@@ -20,7 +20,9 @@ test('20·30·60 FPS에서 60초마다 같은 1,800틱과 열 마리의 위치·
   function sample(hz: number) {
     const swim = start()
     const clock = createWaterClock(swim.advance)
-    for (let i = 0; i <= 60 * hz; i++) clock.tick(i * 1000 / hz)
+    for (let i = 0; i <= 60 * hz; i++) {
+      if (clock.tick(i * 1000 / hz)) clock.advance()
+    }
     expect(swim.tick).toBe(1800)
     expect(swim.alpha).toBe(0)
     return swim.fish
@@ -95,6 +97,25 @@ test('잘못된 시간은 무시하고 긴 지연은 100ms로 제한하며 남�
   expect(swim.tick).toBe(4)
 })
 
+test('복귀를 반복해도 남은 시간만 버리고 현재 틱과 다음 틱의 군집 상태를 유지한다', () => {
+  const swim = start()
+  swim.advance(66)
+  const snapshot = swim.fish.map(({ current }) => ({ ...current }))
+  expect(swim.alpha).toBeCloseTo(0.98)
+  swim.resetAccumulator()
+  swim.resetAccumulator()
+  expect(swim.alpha).toBe(0)
+  expect(swim.tick).toBe(1)
+  expect(swim.fish.map(item => item.current)).toEqual(snapshot)
+  swim.advance(33)
+  expect(swim.tick).toBe(1)
+  swim.advance(1)
+  expect(swim.tick).toBe(2)
+  const uninterrupted = start()
+  uninterrupted.advance(67)
+  expect(swim.fish).toEqual(uninterrupted.fish)
+})
+
 test('GLB의 꼬리 기부는 몸과 겹치며 열 마리의 몸통과 지느러미는 같은 변환과 파형을 따른다', async () => {
   const data = await readFile('public' + neonTetraUrl)
   const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, '')
@@ -129,6 +150,15 @@ test('GLB의 꼬리 기부는 몸과 겹치며 열 마리의 몸통과 지느러
     expect(body.instanceMatrix.array).toEqual(fins.instanceMatrix.array)
     expect(wave.array.every(Number.isFinite)).toBe(true)
   }
+  swim.advance(50)
+  tetras.update()
+  const pose = body.instanceMatrix.array.slice()
+  const tailWave = wave.array.slice()
+  swim.resetAccumulator()
+  tetras.update()
+  expect(body.instanceMatrix.array).toEqual(pose)
+  expect(fins.instanceMatrix.array).toEqual(pose)
+  expect(wave.array).toEqual(tailWave)
   tetras.dispose()
   disposeModel(scene)
 })

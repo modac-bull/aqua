@@ -5,6 +5,7 @@ declare global {
   interface Window {
     observedScene?: Scene
     waterTimeMs: number
+    pendingFrames: Set<number>
   }
 }
 
@@ -434,6 +435,79 @@ test('유목 GLB 누락 시 유목만 대체하고 활착 수초와 수조를 �
   expect(warnings).toHaveLength(1)
   expect(warnings[0].text()).toContain('임시 모델')
   await checkScene(page.locator('canvas'), 1280, 720)
+})
+
+test('탭 복귀를 반복해도 예약은 하나이고 첫 화면의 유영 자세가 이어진다', async ({ page }) => {
+  await page.addInitScript(() => {
+    const request = window.requestAnimationFrame.bind(window)
+    const cancel = window.cancelAnimationFrame.bind(window)
+    const pending = window.pendingFrames = new Set<number>()
+    window.waterTimeMs = 0
+    window.requestAnimationFrame = callback => {
+      const id = request(() => {
+        pending.delete(id)
+        callback(window.waterTimeMs)
+      })
+      pending.add(id)
+      return id
+    }
+    window.cancelAnimationFrame = id => {
+      pending.delete(id)
+      cancel(id)
+    }
+  })
+  await page.setViewportSize({ width: 640, height: 360 })
+  await page.goto('/')
+  await waitForModels(page)
+  await waitForFish(page)
+  const samples = await page.evaluate(async () => {
+    const scene = window.observedScene!
+    const body = scene.getObjectByName('body') as InstancedMesh
+    const pose = () => [...body.instanceMatrix.array, ...body.geometry.getAttribute('swim').array]
+    const visible = (value: boolean) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: !value })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+    // 같은 시각을 유지한 채 R3F의 다음 그리기와 예약 취소까지 기다린다.
+    async function settle(delta: number) {
+      window.waterTimeMs += delta
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+    }
+    const results = []
+    let renders = 0
+    scene.onAfterRender = () => { renders++ }
+    await settle(66)
+    for (let i = 0; i < 3; i++) {
+      const before = pose()
+      // 두 번째 전환은 그리기가 예약됐지만 아직 실행되지 않은 순간에 끼워 넣는다.
+      if (i === 1) {
+        window.waterTimeMs += 40
+        await new Promise(requestAnimationFrame)
+        visible(false)
+        window.waterTimeMs += 300_000
+        visible(true)
+        await settle(0)
+      }
+      renders = 0
+      visible(false)
+      window.dispatchEvent(new Event('pagehide'))
+      await settle(300_000)
+      const hidden = { renders, pending: window.pendingFrames.size }
+      visible(true)
+      window.dispatchEvent(new Event('pageshow'))
+      await settle(0)
+      const same = pose().every((v, index) => v === before[index])
+      renders = 0
+      visible(true)
+      await settle(40)
+      const moved = pose().some((v, index) => v !== before[index])
+      results.push({ hidden, same, moved, renders, pending: window.pendingFrames.size })
+    }
+    return results
+  })
+  expect(samples).toEqual(Array(3).fill({
+    hidden: { renders: 0, pending: 0 }, same: true, moved: true, renders: 1, pending: 1,
+  }))
 })
 
 test('품질 전환 시 같은 수조에서 실픽셀과 렌더 상한만 바뀐다', async ({ page }) => {

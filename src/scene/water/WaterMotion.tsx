@@ -1,31 +1,48 @@
-import { useThree } from '@react-three/fiber'
+import { addEffect, useThree } from '@react-three/fiber'
 import { useEffect } from 'react'
+import { watchPageVisibility } from '../pageVisibility'
 import type { createWaterClock, FrameRate } from './clock'
 
-export function WaterMotion({ clock, fps }: { clock: ReturnType<typeof createWaterClock>, fps: FrameRate }) {
+type MotionProps = {
+  clock: ReturnType<typeof createWaterClock>
+  fps: FrameRate
+  animated: boolean
+  onResume?: () => void
+}
+
+export function WaterMotion({ clock, fps, animated, onResume }: MotionProps) {
   const invalidate = useThree(state => state.invalidate)
+  const setFrameloop = useThree(state => state.setFrameloop)
   useEffect(() => clock.setFrameRate(fps), [clock, fps])
 
   useEffect(() => {
-    let frame = 0
+    let frame: number | undefined
+    const removeEffect = addEffect(clock.advance)
     function pulse(now: number) {
       if (clock.tick(now)) invalidate()
       frame = requestAnimationFrame(pulse)
     }
     function stop() {
-      cancelAnimationFrame(frame)
+      if (frame !== undefined) cancelAnimationFrame(frame)
+      frame = undefined
       clock.suspend()
     }
-    function resumeIfVisible() {
-      stop()
-      if (!document.hidden) frame = requestAnimationFrame(pulse)
-    }
-    resumeIfVisible()
-    document.addEventListener('visibilitychange', resumeIfVisible)
+    const unwatch = watchPageVisibility(visible => {
+      if (!visible) {
+        stop()
+        // 숨김 중에는 모델 로딩과 크기 변경으로 인한 렌더 요청도 막는다.
+        setFrameloop('never')
+        return
+      }
+      onResume?.()
+      setFrameloop('demand')
+      if (animated) frame = requestAnimationFrame(pulse)
+    })
     return () => {
+      unwatch()
+      removeEffect()
       stop()
-      document.removeEventListener('visibilitychange', resumeIfVisible)
     }
-  }, [clock, invalidate])
+  }, [clock, invalidate, setFrameloop, animated, onResume])
   return null
 }

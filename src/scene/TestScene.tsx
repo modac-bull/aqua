@@ -22,6 +22,7 @@ const attenuation = showWater && settings?.get('attenuation') !== 'off'
 const showBubbles = showWater && settings?.get('bubbles') !== 'off'
 const showFish = settings?.get('fish') !== 'off'
 const showSway = settings?.get('sway') !== 'off'
+const animated = showRipples || showCaustics || showBubbles || showFish || showSway
 
 type SceneProps = SceneryProps & {
   terrain: Terrain
@@ -86,8 +87,10 @@ export class TestScene extends Component<SceneProps> {
           <TerrainMesh terrain={this.props.terrain} causticPhase={showCaustics ? this.water.phase : undefined} />
           {showBubbles && <Bubbles terrain={this.props.terrain} phase={this.water.phase} />}
           {showFish && <NeonTetras url={this.props.fishUrl} swim={this.props.swim} />}
-          {(showRipples || showCaustics || showBubbles || showFish || showSway) &&
-            <WaterMotion clock={this.water} fps={this.props.quality.fps} />}
+          <WaterMotion
+            clock={this.water} fps={this.props.quality.fps} animated={animated}
+            onResume={showFish ? this.props.swim.resetAccumulator : undefined}
+          />
           <Scenery placements={this.props.placements} catalog={this.props.catalog} phase={showSway ? this.water.phase : undefined} />
           {(probe === 'light' || probe === 'dark') && <TransparencyProbe tank={this.props.terrain.bounds} />}
         </Canvas>
