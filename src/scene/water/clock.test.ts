@@ -1,14 +1,33 @@
 import { expect, test } from 'vitest'
 import { createWaterClock } from './clock'
 
-test.each([60, 90, 120, 144])('%dHz에서도 1초에 30회 요청하고 같은 위상에 도달한다', hz => {
-  const clock = createWaterClock()
-  let requests = 0
-  for (let i = 0; i <= hz; i++) {
-    if (clock.tick(1000 * i / hz)) requests++
+test.each([60, 90, 120, 144])('%dHz에서 상한별로 1초간 목표 횟수를 요청하고 같은 위상에 도달한다', hz => {
+  for (const fps of [20, 30, 60] as const) {
+    const clock = createWaterClock()
+    clock.setFrameRate(fps)
+    let requests = 0
+    for (let i = 0; i <= hz; i++) {
+      if (clock.tick(1000 * i / hz)) requests++
+    }
+    expect(requests).toBe(fps)
+    expect(clock.phase.value).toBeCloseTo(2 * Math.PI / 60, 8)
   }
-  expect(requests).toBe(30)
-  expect(clock.phase.value).toBeCloseTo(2 * Math.PI / 60)
+})
+
+test('기본 30 FPS에서 상한을 바꾸면 직전 렌더부터 새 간격으로 위상과 유영 시간을 이어간다', () => {
+  const advances: number[] = []
+  const clock = createWaterClock(ms => advances.push(ms))
+  clock.tick(0)
+  expect(clock.tick(33)).toBe(false)
+  expect(clock.tick(40)).toBe(true)
+  clock.setFrameRate(20)
+  expect(clock.tick(89)).toBe(false)
+  expect(clock.tick(90)).toBe(true)
+  clock.setFrameRate(60)
+  expect(clock.tick(106)).toBe(false)
+  expect(clock.tick(107)).toBe(true)
+  expect(advances).toEqual([40, 50, 17])
+  expect(clock.phase.value).toBeCloseTo(107 / 60_000 * 2 * Math.PI, 8)
 })
 
 test('잘못된 시각과 숨김 시간은 무시하고 긴 지연에도 한 번만 갱신한다', () => {

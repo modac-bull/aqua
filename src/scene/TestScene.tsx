@@ -9,7 +9,7 @@ import { Tank } from './Tank'
 import { TerrainMesh } from './TerrainMesh'
 import { TransparencyProbe } from './TransparencyProbe'
 import { Bubbles } from './water/Bubbles'
-import { createWaterClock } from './water/clock'
+import { createWaterClock, type FrameRate } from './water/clock'
 import { WaterMotion } from './water/WaterMotion'
 
 const settings = import.meta.env.DEV ? new URLSearchParams(location.search) : null
@@ -23,7 +23,13 @@ const showBubbles = showWater && settings?.get('bubbles') !== 'off'
 const showFish = settings?.get('fish') !== 'off'
 const showSway = settings?.get('sway') !== 'off'
 
-type SceneProps = SceneryProps & { terrain: Terrain, swim: SwimPreview, fishUrl: string, children?: ReactNode }
+type SceneProps = SceneryProps & {
+  terrain: Terrain
+  swim: SwimPreview
+  fishUrl: string
+  quality: { fps: FrameRate, dpr: number }
+  children?: ReactNode
+}
 
 export class TestScene extends Component<SceneProps> {
   state = { failed: false }
@@ -61,6 +67,7 @@ export class TestScene extends Component<SceneProps> {
           ref={this.checkContext}
           shadows="percentage"
           frameloop="demand"
+          dpr={this.props.quality.dpr}
           role="img"
           aria-label={showFish ? '네온테트라 10마리가 헤엄치는 60cm 수조 정면' : '수초 사이로 모래길이 이어지는 60cm 수조 정면'}
           scene={debug ? {
@@ -79,7 +86,8 @@ export class TestScene extends Component<SceneProps> {
           <TerrainMesh terrain={this.props.terrain} causticPhase={showCaustics ? this.water.phase : undefined} />
           {showBubbles && <Bubbles terrain={this.props.terrain} phase={this.water.phase} />}
           {showFish && <NeonTetras url={this.props.fishUrl} swim={this.props.swim} />}
-          {(showRipples || showCaustics || showBubbles || showFish || showSway) && <WaterMotion clock={this.water} />}
+          {(showRipples || showCaustics || showBubbles || showFish || showSway) &&
+            <WaterMotion clock={this.water} fps={this.props.quality.fps} />}
           <Scenery placements={this.props.placements} catalog={this.props.catalog} phase={showSway ? this.water.phase : undefined} />
           {(probe === 'light' || probe === 'dark') && <TransparencyProbe tank={this.props.terrain.bounds} />}
         </Canvas>

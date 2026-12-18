@@ -1,6 +1,12 @@
 # 작업 진행표
 
-**M5 · P-014 환경음 완료**. 다음 작업은 [M6 · P-015 품질 프리셋](prototype/M6.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+**M6 · P-015 품질 프리셋 완료**. 다음 작업은 [P-016 프레임과 탭 수명](prototype/M6.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+
+### P-015 검증 기록 · 2026-12-18
+
+- [화면 품질 메뉴](../qa/captures/p015-1280x720.png)에서 Ambient·Balanced·High를 전환한다. [프리셋](../src/app/main.tsx)은 CSS 크기의 0.75·1·1.25배를 적용하며 기본값은 Balanced다. [렌더 시계](../src/scene/water/clock.ts)의 상한을 20·30·60 FPS로 바꿔도 수조와 유영 시간을 유지한다.
+- [프로덕션 실측](../qa/performance.md)에서 CSS 1920×1080, 기기 DPR 2, 각 10초 동안 1440×810에서 200회, 1920×1080에서 300회, 2400×1350에서 566회 렌더했다. 전환 전후 수조·어군 객체와 자원 수가 유지됐다. High 평균은 56.6 FPS로 목표 60 FPS에 미달했다.
+- `npm run typecheck`, `npm run lint`, `npm run test`(80건), `npm run build`, `npm run test:e2e`(30건) 통과. 기존 Vite 번들 크기 경고가 남았다. Safari 실기기와 기준 장치 60분 성능은 미검증이다.
 
 ### P-014 검증 기록 · 2026-12-18
 
@@ -110,7 +116,7 @@
 | [P-012](prototype/M4.md) | 장애물 회피 | 완료 | [경계·통로 검사](../src/domain/fish/avoidance.test.ts), [충돌체 검증](../src/app/scenery.test.ts) 통과. [60분 분량 모의 실행](../qa/performance.md)에서 관통·지속 갇힘 0건. 다음 P-013 |
 | [P-013](prototype/M5.md) | 수초 변형 | 완료 | [뿌리·가중치 검사](../src/app/scenery.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [84포기 잎 끝 이동·재질 3개 공유 확인](../qa/performance.md). 다음 P-014 |
 | [P-014](prototype/M5.md) | 환경음 | 완료 | [루프 경계·진폭 검사](../src/scene/audio/loops.test.ts), [재생·음소거·재마운트 검사](../tests/e2e/audio.spec.ts) 통과. [숨김 중 오디오 시각 변화 0ms](../qa/performance.md). 다음 P-015 |
-| [P-015](prototype/M6.md) | 품질 프리셋 | 대기 | — |
+| [P-015](prototype/M6.md) | 품질 프리셋 | 완료 | [시계 검사](../src/scene/water/clock.test.ts), [전환·객체 유지 검사](../tests/e2e/scene.spec.ts) 통과. [실픽셀·렌더 수 기록](../qa/performance.md), High 평균 56.6 FPS. 다음 P-016 |
 | [P-016](prototype/M6.md) | 프레임과 탭 수명 | 대기 | — |
 | [P-017](prototype/M6.md) | 계측 | 대기 | — |
 | [P-018](prototype/M6.md) | 전체 화면 | 대기 | — |

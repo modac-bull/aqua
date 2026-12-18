@@ -436,6 +436,51 @@ test('유목 GLB 누락 시 유목만 대체하고 활착 수초와 수조를 �
   await checkScene(page.locator('canvas'), 1280, 720)
 })
 
+test('품질 전환 시 같은 수조에서 실픽셀과 렌더 상한만 바뀐다', async ({ page }) => {
+  await freezeWater(page)
+  await page.setViewportSize({ width: 640, height: 360 })
+  await page.goto('/')
+  await waitForModels(page)
+  await waitForFish(page)
+  const quality = page.getByRole('combobox', { name: '화면 품질' })
+  const canvas = page.locator('canvas')
+  await expect(quality).toHaveValue('Balanced')
+  await canvas.evaluate(element => element.setAttribute('data-original', 'true'))
+  const ids = () => page.evaluate(() => {
+    const scene = window.observedScene!
+    return [scene.uuid, ...['front-glass', 'terrain', 'wood-a', 'neon-tetra'].map(name => scene.getObjectByName(name)!.uuid)]
+  })
+  const original = await ids()
+  for (const [name, scale, fps] of [['Ambient', 0.75, 20], ['High', 1.25, 60], ['Balanced', 1, 30]] as const) {
+    await quality.selectOption(name)
+    await expect(canvas).toHaveJSProperty('width', 640 * scale)
+    await expect(canvas).toHaveJSProperty('height', 360 * scale)
+    await expect(canvas).toHaveCSS('width', '640px')
+    await expect(canvas).toHaveAttribute('data-original', 'true')
+    expect(await ids()).toEqual(original)
+
+    // 크기 변경 렌더가 끝난 뒤 60Hz 입력 200ms에 실제로 그린 횟수를 센다.
+    const renders = await page.evaluate(async () => {
+      const frame = () => new Promise(requestAnimationFrame)
+      await frame()
+      await frame()
+      const scene = window.observedScene!
+      const previous = scene.onAfterRender
+      let count = 0
+      scene.onAfterRender = () => { count++ }
+      for (let i = 0; i < 12; i++) {
+        window.waterTimeMs += 1000 / 60
+        await frame()
+      }
+      await frame()
+      await frame()
+      scene.onAfterRender = previous
+      return count
+    })
+    expect(renders).toBe(fps / 5)
+  }
+})
+
 test('개발 모드에서만 실제 렌더 프레임 수가 증가한다', async ({ page }, info) => {
   await page.goto('/?debug')
   const frames = page.locator('output')

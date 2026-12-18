@@ -1,9 +1,11 @@
 import { useThree } from '@react-three/fiber'
 import { useEffect } from 'react'
-import type { createWaterClock } from './clock'
+import type { createWaterClock, FrameRate } from './clock'
 
-export function WaterMotion({ clock }: { clock: ReturnType<typeof createWaterClock> }) {
+export function WaterMotion({ clock, fps }: { clock: ReturnType<typeof createWaterClock>, fps: FrameRate }) {
   const invalidate = useThree(state => state.invalidate)
+  useEffect(() => clock.setFrameRate(fps), [clock, fps])
+
   useEffect(() => {
     let frame = 0
     function pulse(now: number) {

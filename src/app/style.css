@@ -32,10 +32,17 @@ label {
   font-variant-numeric: tabular-nums;
 }
 
-.ambient-sound {
+.view-controls {
   position: absolute;
   right: 1rem;
   bottom: 1rem;
+  display: flex;
+  gap: 0.5rem;
+  color-scheme: dark;
+}
+
+.view-controls select,
+.ambient-sound {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -47,8 +54,7 @@ label {
   cursor: pointer;
 }
 
-.ambient-sound:hover,
-.ambient-sound:focus-visible {
+.view-controls :is(button, select):is(:hover, :focus-visible) {
   background: #243c2b;
   color: #fff;
 }
