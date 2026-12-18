@@ -1,11 +1,12 @@
+import { createFishMover, swimHz as hz, type Sphere } from '../domain/fish/avoidance'
 import { explore, flock } from '../domain/fish/steering'
 import { advancePose } from '../domain/fish/swim'
+import type { Terrain } from '../domain/tank/terrain'
 
-const hz = 30
-const maxSpeed = 0.115
 const maxAcceleration = 0.24
 
-export function createSwimPreview(seed: number) {
+export function createSwimPreview(seed: number, terrain: Terrain, obstacles: readonly Sphere[]) {
+  const move = createFishMover(terrain, obstacles)
   const fish = Array.from({ length: 10 }, (_, i) => {
     const phase = 2 * Math.PI * ((seed * 0.137 + i * 0.618) % 1)
     const previous = {
@@ -15,6 +16,7 @@ export function createSwimPreview(seed: number) {
       vx: 0.055, vy: 0, vz: 0,
       yaw: 0, pitch: 0, phase, amplitude: 0.002, bend: 0,
     }
+    move(previous, 0)
     return { previous, current: { ...previous }, phase }
   })
   const snapshot = fish.map(item => item.previous)
@@ -31,18 +33,12 @@ export function createSwimPreview(seed: number) {
       const ay = flock(snapshot, i, 'y') + explore(p, 'y', time, phase)
       const az = flock(snapshot, i, 'z') + explore(p, 'z', time, phase)
       const dt = maxAcceleration / Math.max(maxAcceleration, Math.hypot(ax, ay, az)) / hz
-      const vx = p.vx + ax * dt
-      const vz = p.vz + az * dt
+      c.vx = p.vx + ax * dt
+      c.vz = p.vz + az * dt
       // 수평으로 감속해 돌아설 때 수직으로 곤두서지 않도록 한다.
-      const rise = 0.45 * Math.hypot(vx, vz)
-      const vy = Math.max(-rise, Math.min(rise, p.vy + ay * dt))
-      const scale = maxSpeed / Math.max(maxSpeed, Math.hypot(vx, vy, vz))
-      c.vx = vx * scale
-      c.vy = vy * scale
-      c.vz = vz * scale
-      c.x += c.vx / hz
-      c.y += c.vy / hz
-      c.z += c.vz / hz
+      const rise = 0.45 * Math.hypot(c.vx, c.vz)
+      c.vy = Math.max(-rise, Math.min(rise, p.vy + ay * dt))
+      move(c, 1 / hz)
       advancePose(c, c.vx, c.vy, c.vz, 1 / hz)
     }
     tick++

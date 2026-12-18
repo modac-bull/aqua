@@ -1,11 +1,11 @@
 import { readFile } from 'node:fs/promises'
-import { Box3, Group, Vector3 } from 'three'
+import { Box3, Group, Mesh, Vector3 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { expect, test } from 'vitest'
 import { tankBounds } from '../domain/tank/dimensions'
 import { createTerrain } from '../domain/tank/terrain'
 import { quietForestSeed, quietForestTank, quietForestTerrain } from '../presets/quietForest'
-import { modelCatalog, quietForestPlacements } from '../presets/quietForestModels'
+import { modelCatalog, quietForestObstacles, quietForestPlacements } from '../presets/quietForestModels'
 import { placeModels } from '../scene/modelPlacement'
 
 const tank = tankBounds(quietForestTank)
@@ -52,7 +52,7 @@ test('부모보다 먼저 나열된 활착 수초도 부모의 이동·회전·�
   expect(after).toEqual(wood.localToWorld(local))
 })
 
-test('카탈로그의 실제 GLB 정점을 부모 변환까지 적용해 수조 내부에서 확인한다', async () => {
+test('실제 GLB 정점이 수조 안에 있고 돌·유목의 각 삼각형은 배치된 충돌 구체 안에 있다', async () => {
   const models = new Map<string, Group>()
   for (const [id, path] of Object.entries(modelCatalog)) {
     const data = await readFile('public' + path)
@@ -62,10 +62,31 @@ test('카탈로그의 실제 GLB 정점을 부모 변환까지 적용해 수조 
   }
   const bounds = new Box3(new Vector3(tank.left, 0, tank.back), new Vector3(tank.right, tank.surface, tank.front))
   const nodes = placeModels(new Group(), items)
-  for (const { id, assetId } of items) {
+  for (const item of items) {
+    const { id, assetId } = item
     const node = nodes.get(id)!
-    node.add(models.get(assetId)!.clone())
+    const model = models.get(assetId)!.clone()
+    node.add(model)
     node.updateWorldMatrix(true, true)
     expect(bounds.containsBox(new Box3().setFromObject(node, true)), id).toBe(true)
+    const spheres = quietForestObstacles([item])
+    if (assetId !== 'rock-a' && assetId !== 'wood-a') {
+      expect(spheres).toHaveLength(0)
+      continue
+    }
+    model.traverse(mesh => {
+      if (!(mesh instanceof Mesh)) return
+      const position = mesh.geometry.getAttribute('position')
+      const index = mesh.geometry.index
+      const vertices = Array.from({ length: position.count }, (_, i) =>
+        new Vector3().fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld))
+      const vertex = (i: number) => vertices[index ? index.getX(i) : i]
+      for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+        const face = [vertex(i), vertex(i + 1), vertex(i + 2)]
+        const covered = spheres.some(s => face.every(v =>
+          Math.hypot(v.x - s.x, v.y - s.y, v.z - s.z) <= s.radius))
+        if (!covered) throw new Error(`${id}의 ${i / 3}번째 삼각형이 충돌체를 벗어납니다.`)
+      }
+    })
   }
 })

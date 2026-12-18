@@ -1,3 +1,4 @@
+import type { Sphere } from '../domain/fish/avoidance'
 import type { ModelId, Placement } from '../domain/tank/placement'
 import type { Terrain } from '../domain/tank/terrain'
 
@@ -9,6 +10,44 @@ export const modelCatalog: Record<ModelId, string> = {
   'stem-a': '/assets/models/stem-a.glb',
   'carpet-a': '/assets/models/carpet-a.glb',
   'anubias-a': '/assets/models/anubias-a.glb',
+}
+
+// 원본 GLB의 삼각형 묶음을 감싸는 로컬 구체 [x, y, z, 반지름] (mm).
+const collisionSpheres = {
+  'rock-a': [[5, 8, 1, 56]],
+  'wood-a': [
+    [-192, 125, -14, 27], [-151, 127, -25, 30], [-143, 66, 47, 25], [-126, 151, 13, 29],
+    [-113, 54, 35, 23], [-109, 107, -1, 32], [-99, -12, 53, 20], [-92, 26, -48, 18],
+    [-75, 147, 2, 26], [-73, 80, 3, 35], [-68, 55, 19, 32], [-65, 11, 48, 28],
+    [-63, 49, -31, 27], [-48, 115, 1, 26], [-36, 22, 19, 29], [-34, 146, -6, 23],
+    [-30, 56, -6, 32], [-18, 98, -23, 34], [-4, 22, 3, 33], [7, -9, -6, 35],
+    [26, 39, -6, 34], [31, 19, 30, 37], [51, 24, -23, 32], [54, 87, -8, 30],
+    [57, -14, 41, 33], [78, -4, -39, 16],
+  ],
+} as const
+
+export function quietForestObstacles(items: readonly Placement[]): readonly Sphere[] {
+  const spheres: Sphere[] = []
+  for (const { assetId, pose } of items) {
+    if (assetId !== 'rock-a' && assetId !== 'wood-a') continue
+    const [px, py, pz] = pose.positionM
+    const [cx, cy, cz] = pose.rotationXYZRad.map(Math.cos)
+    const [sx, sy, sz] = pose.rotationXYZRad.map(Math.sin)
+    const scale = pose.scale / 1000
+    for (const [x, y, z, radius] of collisionSpheres[assetId]) {
+      // 장면의 XYZ 오일러 회전은 로컬 점에 Z → Y → X 순으로 적용한다.
+      const x1 = cz * x - sz * y
+      const y1 = sz * x + cz * y
+      const z2 = cy * z - sy * x1
+      spheres.push({
+        x: px + scale * (cy * x1 + sy * z),
+        y: py + scale * (cx * y1 - sx * z2),
+        z: pz + scale * (sx * y1 + cx * z2),
+        radius: scale * radius,
+      })
+    }
+  }
+  return spheres
 }
 
 export function quietForestPlacements(terrain: Terrain, seed: number): readonly Placement[] {

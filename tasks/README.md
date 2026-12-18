@@ -1,6 +1,13 @@
 # 작업 진행표
 
-**M4 · P-011 3D 군집 완료**. 다음 작업은 [P-012 장애물 회피](prototype/M4.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+**M4 · P-012 장애물 회피 완료**. 다음 작업은 [M5 · P-013 수초 변형](prototype/M5.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+
+### P-012 검증 기록 · 2026-12-18
+
+- [회피 규칙](../src/domain/fish/avoidance.ts)은 0.45초 앞의 이동 경로를 보고 수조 벽·수면·지형·돌·유목에 접근하는 속도를 조절한다. [시제품 GLB](../qa/assets.md)의 돌과 유목을 구 34개로 감싸고 꼬리 변형을 포함한 물고기 반경을 22mm로 잡았다.
+- [경계 검사](../src/domain/fish/avoidance.test.ts)에서 모서리·지형 봉우리·정면 접근·폭 48mm 통로를 확인했다. 지형과 유목에 동시에 끼는 경우를 재현해 [복구 검사](../src/app/swim.test.ts)에 추가했다. [60분 분량 모의 실행](../qa/performance.md)에서 열 마리의 이동 선분 108만 개를 검사했다. 관통은 0건, 5mm 이내 최장 체류는 3.23초로 설정한 갇힘 기준 5초 미만이었다.
+- Chromium 160, 1280×720, DPR 1에서 시작 화면은 [P-011 정면](../qa/captures/p011-1280x720.png)과 바이트 단위로 같았다. [이전 영상](../qa/captures/p011-swim.webm)과 같은 구도에서 [5초 시점](../qa/captures/p012-1280x720.png)과 [회피 영상](../qa/captures/p012-swim.webm)을 기록했다. 실제 기준 장치 60분 렌더링, Safari 실기기와 최종 실사 품질은 미검증이다.
+- `npm run typecheck`, `npm run lint`, `npm run test`(74건), `npm run build`, `npm run test:e2e`(22건) 통과. 최초 병렬 검사에서 모델 로딩 지연으로 시간 초과가 발생했다. Chrome 159와 Chromium 160에서 직렬로 각각 22건을 통과한 뒤 기존 병렬 설정으로 전체 검사를 다시 통과했다. 기존 Vite 번들 크기 경고가 남아 있다.
 
 ### P-011 검증 기록 · 2026-12-18
 
@@ -88,7 +95,7 @@
 | [P-009](prototype/M3.md) | 수중 거리와 기포 | 완료 | [수면 경계와 재사용 검사](../src/app/bubbles.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [두 주기 실측](../qa/performance.md)에서 기포 810회 재사용, 버퍼 1,280바이트 유지. 다음 P-010 |
 | [P-010](prototype/M4.md) | 유영 애니메이션 | 완료 | [급정지·회전 검사](../src/domain/fish/swim.test.ts), [몸통·꼬리 연결 검사](../src/app/swim.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [유영 영상](../qa/captures/p010-swim.webm) 기록. 다음 P-011 |
 | [P-011](prototype/M4.md) | 3D 군집 | 완료 | [군집 규칙](../src/domain/fish/steering.test.ts)과 [10마리 고정 틱 검사](../src/app/swim.test.ts) 통과. 겹침 분리와 20·30·60 FPS별 1,800틱 일치, [10초 영상](../qa/captures/p011-swim.webm) 확인. 다음 P-012 |
-| [P-012](prototype/M4.md) | 장애물 회피 | 대기 | — |
+| [P-012](prototype/M4.md) | 장애물 회피 | 완료 | [경계·통로 검사](../src/domain/fish/avoidance.test.ts), [충돌체 검증](../src/app/scenery.test.ts) 통과. [60분 분량 모의 실행](../qa/performance.md)에서 관통·지속 갇힘 0건. 다음 P-013 |
 | [P-013](prototype/M5.md) | 수초 변형 | 대기 | — |
 | [P-014](prototype/M5.md) | 환경음 | 대기 | — |
 | [P-015](prototype/M6.md) | 품질 프리셋 | 대기 | — |

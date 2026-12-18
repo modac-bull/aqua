@@ -3,15 +3,22 @@ import { InstancedMesh } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { expect, test } from 'vitest'
 import { createSwimPreview } from '../application/swimPreview'
-import { quietForestSeed } from '../presets/quietForest'
-import { neonTetraUrl } from '../presets/quietForestModels'
+import { createFishMover, fishRadius } from '../domain/fish/avoidance'
+import { tankBounds } from '../domain/tank/dimensions'
+import { createTerrain } from '../domain/tank/terrain'
+import { quietForestSeed, quietForestTank, quietForestTerrain } from '../presets/quietForest'
+import { neonTetraUrl, quietForestObstacles, quietForestPlacements } from '../presets/quietForestModels'
 import { createTetras } from '../scene/fish/tetraMesh'
 import { disposeModel } from '../scene/models'
 import { createWaterClock } from '../scene/water/clock'
 
+const terrain = createTerrain(quietForestTerrain(quietForestSeed), tankBounds(quietForestTank))
+const obstacles = quietForestObstacles(quietForestPlacements(terrain, quietForestSeed))
+const start = () => createSwimPreview(quietForestSeed, terrain, obstacles)
+
 test('20·30·60 FPS에서 60초마다 같은 1,800틱과 열 마리의 위치·속도·자세를 재현한다', () => {
   function sample(hz: number) {
-    const swim = createSwimPreview(quietForestSeed)
+    const swim = start()
     const clock = createWaterClock(swim.advance)
     for (let i = 0; i <= 60 * hz; i++) clock.tick(i * 1000 / hz)
     expect(swim.tick).toBe(1800)
@@ -26,26 +33,59 @@ test('20·30·60 FPS에서 60초마다 같은 1,800틱과 열 마리의 위치·
 })
 
 test('같은 위치와 속도로 출발한 두 마리가 1초 안에 분리된다', () => {
-  const swim = createSwimPreview(quietForestSeed)
+  const swim = start()
   const [a, b] = swim.fish
   Object.assign(b.current, a.current)
   for (let i = 0; i < 10; i++) swim.advance(100)
   expect(Math.abs(a.current.x - b.current.x)).toBeGreaterThan(0.02)
 })
 
-test('표준 seed의 열 마리가 10분간 매 틱 유한한 값을 유지한다', () => {
-  const swim = createSwimPreview(quietForestSeed)
+test('지형과 유목이 겹친 곳이나 각 충돌체 중심에서 시작해도 물속으로 복구한다', () => {
+  const move = createFishMover(terrain, obstacles)
+  const trapped = { x: 0.084085, y: 0.062606, z: 0.065526 }
+  for (const position of [trapped, ...obstacles]) {
+    const f = { ...position, vx: 0, vy: 0, vz: 0 }
+    move(f, 0)
+    expect(f.y).toBeGreaterThanOrEqual(terrain.heightAt(f.x, f.z) + fishRadius)
+    expect(f.y).toBeLessThanOrEqual(terrain.bounds.surface - fishRadius)
+    for (const o of obstacles) {
+      expect(Math.hypot(f.x - o.x, f.y - o.y, f.z - o.z)).toBeGreaterThanOrEqual(o.radius + fishRadius)
+    }
+  }
+})
+
+test('표준 seed의 열 마리가 10분간 유한한 값을 유지하며 경계를 통과하거나 갇히지 않는다', () => {
+  const swim = start()
+  const { left, right, back, front, surface } = terrain.bounds
+  const anchors = swim.fish.map(({ current: { x, y, z } }) => ({ x, y, z, tick: 0 }))
+  let minGap = Infinity
+  let longest = 0
   for (let i = 1; i <= 18_000; i++) {
     swim.advance(Math.ceil(i * 1000 / 30) - Math.ceil((i - 1) * 1000 / 30))
-    for (const { current } of swim.fish) {
+    for (const [index, { previous: p, current }] of swim.fish.entries()) {
       if (!Object.values(current).every(Number.isFinite)) throw new Error(`${i}번째 입력에서 비유한 값`)
+      const { x, y, z } = current
+      minGap = Math.min(minGap, x - left, right - x, z - back, front - z, surface - y, y - terrain.heightAt(x, z))
+      // 두 틱 사이의 보간 선분에서 구체 중심과 가장 가까운 점을 확인한다.
+      const dx = x - p.x, dy = y - p.y, dz = z - p.z
+      const length2 = dx * dx + dy * dy + dz * dz
+      for (const o of obstacles) {
+        const u = o.x - p.x, v = o.y - p.y, w = o.z - p.z
+        const t = length2 ? Math.max(0, Math.min(1, (u * dx + v * dy + w * dz) / length2)) : 0
+        minGap = Math.min(minGap, Math.sqrt((u - t * dx) ** 2 + (v - t * dy) ** 2 + (w - t * dz) ** 2) - o.radius)
+      }
+      const a = anchors[index]
+      longest = Math.max(longest, i - a.tick)
+      if (Math.hypot(x - a.x, y - a.y, z - a.z) >= 0.005) Object.assign(a, { x, y, z, tick: i })
     }
   }
   expect(swim.tick).toBe(18_000)
+  expect(minGap).toBeGreaterThanOrEqual(fishRadius)
+  expect(longest).toBeLessThan(5 * 30)
 })
 
 test('잘못된 시간은 무시하고 긴 지연은 100ms로 제한하며 남은 시간을 이월한다', () => {
-  const swim = createSwimPreview(quietForestSeed)
+  const swim = start()
   for (const ms of [-1, 0, NaN, Infinity, 33]) swim.advance(ms)
   expect(swim.tick).toBe(0)
   swim.advance(10_000)
@@ -58,7 +98,7 @@ test('잘못된 시간은 무시하고 긴 지연은 100ms로 제한하며 남�
 test('GLB의 꼬리 기부는 몸과 겹치며 열 마리의 몸통과 지느러미는 같은 변환과 파형을 따른다', async () => {
   const data = await readFile('public' + neonTetraUrl)
   const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, '')
-  const swim = createSwimPreview(quietForestSeed)
+  const swim = start()
   const tetras = createTetras(scene, swim)
   const body = tetras.group.getObjectByName('body') as InstancedMesh
   const fins = tetras.group.getObjectByName('fins') as InstancedMesh
@@ -66,6 +106,15 @@ test('GLB의 꼬리 기부는 몸과 겹치며 열 마리의 몸통과 지느러
   expect(body.count).toBe(10)
   expect(fins.count).toBe(10)
   expect(fins.geometry.getAttribute('swim')).toBe(wave)
+  // 최대 꼬리 진폭과 회전 지연이 같은 방향으로 더해지는 경우까지 감싼다.
+  for (const part of [body, fins]) {
+    const p = part.geometry.getAttribute('position')
+    let radius = 0
+    for (let i = 0; i < p.count; i++) {
+      radius = Math.max(radius, Math.hypot(p.getX(i), p.getY(i), Math.abs(p.getZ(i)) + 0.00445 + 0.0035))
+    }
+    expect(radius).toBeLessThanOrEqual(fishRadius)
+  }
   const tail = fins.geometry.getAttribute('position')
   body.geometry.computeBoundingBox()
   const rear = body.geometry.boundingBox!.min.x
