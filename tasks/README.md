@@ -1,6 +1,13 @@
 # 작업 진행표
 
-**M3 · P-008 잔물결·카스틱 완료**. 다음 작업은 [P-009 수중 거리와 기포](prototype/M3.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+**M3 · P-009 수중 거리와 기포 완료**. 다음 작업은 [M4 · P-010 유영 애니메이션](prototype/M4.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+
+### P-009 검증 기록 · 2026-12-18
+
+- [P-008 정면](../qa/captures/p008-1280x720.png)과 같은 Chromium 160, 1280×720, DPR 1에서 [거리 감쇠만](../qa/captures/p009-attenuation.png)·[기포만](../qa/captures/p009-bubbles.png)·[둘 다 켠 프로덕션](../qa/captures/p009-1280x720.png)을 비교했다. 새 효과를 모두 끈 캡처는 P-008과 바이트 단위로 일치했다. [시제품 GLB 5종](../qa/assets.md)과 기존 잔물결·카스틱을 유지했다.
+- 전면 유리에서 멀어질수록 수중 물체의 대비를 낮췄다. 밝고 어두운 배경에서 반투명 시험체의 빨강과 초록 채널 차이가 뒤쪽보다 중앙에서, 중앙보다 앞쪽에서 컸다. 배경과 받침대에는 감쇠를 적용하지 않았다.
+- [기포 20개](../src/scene/water/bubbleMotion.ts)가 물의 시계를 공유한다. Chrome 159에서 두 주기 동안 1,201프레임을 그리며 수면에서 총 810회 재사용했다. 행렬 버퍼는 같은 1,280바이트를 유지했고 WebGL 버퍼·텍스처가 추가 생성되지 않았다. [렌더 비용과 재사용 측정](../qa/performance.md)에서 기포로 인한 추가 그리기 호출은 1회였다.
+- `npm run typecheck`, `npm run lint`, `npm run test`(56건), `npm run build`, `npm run test:e2e`(18건) 모두 통과했다. Chrome과 자동화용 WebKit에서 숨김·복귀를 모의했다. Safari 실기기와 60분 성능은 미검증이다. 기존 Vite 번들 크기, `THREE.Clock`, 헤드리스 `ReadPixels` 경고는 남아 있다.
 
 ### P-008 검증 기록 · 2026-12-18
 
@@ -64,7 +71,7 @@
 | [P-006](prototype/M2.md) | 모델 로딩·배치 | 완료 | [GLB 및 부착 검사](../src/app/scenery.test.ts)와 [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [시제품 93개 배치](../qa/captures/p006-1280x720.png) 재현, 유목 누락 시 대체·진단 확인. 다음 P-007 |
 | [P-007](prototype/M3.md) | 유리와 물의 투명도 | 완료 | [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [어두운 배경](../qa/captures/p007-dark-after.png)과 [밝은 배경](../qa/captures/p007-light-after.png)에서 다섯 깊이의 시험체 표시와 유리 합성 순서 확인. 다음 P-008 |
 | [P-008](prototype/M3.md) | 잔물결·카스틱 | 완료 | [시계 검사](../src/scene/water/clock.test.ts)와 [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. 효과별 비활성화, 밝기 변화와 [정면 렌더 비용](../qa/performance.md) 확인. 다음 P-009 |
-| [P-009](prototype/M3.md) | 수중 거리와 기포 | 대기 | — |
+| [P-009](prototype/M3.md) | 수중 거리와 기포 | 완료 | [수면 경계와 재사용 검사](../src/app/bubbles.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [두 주기 실측](../qa/performance.md)에서 기포 810회 재사용, 버퍼 1,280바이트 유지. 다음 P-010 |
 | [P-010](prototype/M4.md) | 유영 애니메이션 | 대기 | — |
 | [P-011](prototype/M4.md) | 3D 군집 | 대기 | — |
 | [P-012](prototype/M4.md) | 장애물 회피 | 대기 | — |

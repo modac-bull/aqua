@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import type { Scene } from 'three'
+import type { InstancedMesh, Scene } from 'three'
 
 declare global {
   interface Window {
@@ -58,6 +58,15 @@ async function freezeWater(page: Page) {
     const request = window.requestAnimationFrame.bind(window)
     window.waterTimeMs = 0
     window.requestAnimationFrame = callback => request(() => callback(window.waterTimeMs))
+  })
+}
+
+async function advanceWater(page: Page) {
+  await page.evaluate(async () => {
+    for (let i = 0; i < 6; i++) {
+      window.waterTimeMs += 100
+      await new Promise(requestAnimationFrame)
+    }
   })
 }
 
@@ -127,7 +136,7 @@ test('창 비율과 드래그에 관계없이 수조와 소일 사이 모래길�
       await page.setViewportSize({ width, height })
       await checkScene(canvas, width, height)
       await expect(page.locator('output')).toHaveCount(0)
-      const before = await canvas.screenshot({ path: info.outputPath(`p008-${width}x${height}.png`) })
+      const before = await canvas.screenshot({ path: info.outputPath(`p009-${width}x${height}.png`) })
 
       await page.mouse.move(width * 0.35, height * 0.42)
       await page.mouse.down()
@@ -152,16 +161,14 @@ test('잔물결과 카스틱은 개발 설정에 따라 각 영역에서만 부�
 
   for (const { name, query, surface, floor } of cases) {
     await test.step(name, async () => {
-      await page.goto('/' + query)
+      const params = new URLSearchParams(query)
+      params.set('bubbles', 'off')
+      params.set('attenuation', 'off')
+      await page.goto('/?' + params)
       await waitForModels(page)
       const canvas = page.locator('canvas')
       const before = await canvas.screenshot({ path: info.outputPath(`p008-${name}.png`) })
-      await page.evaluate(async () => {
-        for (let i = 1; i <= 6; i++) {
-          window.waterTimeMs = i * 100
-          await new Promise(requestAnimationFrame)
-        }
-      })
+      await advanceWater(page)
       const after = await canvas.screenshot()
       const changes = await page.evaluate(async frames => {
         const images = await Promise.all(frames.map(async data => {
@@ -191,6 +198,42 @@ test('잔물결과 카스틱은 개발 설정에 따라 각 영역에서만 부�
       }
     })
   }
+})
+
+test('수중 감쇠와 기포를 따로 끄고 기포만 움직여도 버퍼를 재사용한다', async ({ page }, info) => {
+  await freezeWater(page)
+  const canvas = page.locator('canvas')
+  const dev = info.project.name === 'dev'
+  if (dev) {
+    for (const [name, query] of [['attenuation', '?bubbles=off'], ['bubbles', '?attenuation=off'], ['dry', '?water=off']]) {
+      await page.goto('/' + query)
+      await waitForModels(page)
+      const effects = await page.evaluate(() => {
+        const scene = window.observedScene!
+        return { attenuation: !!scene.fog, bubbles: !!scene.getObjectByName('bubbles') }
+      })
+      expect(effects).toEqual({ attenuation: name === 'attenuation', bubbles: name === 'bubbles' })
+      if (name !== 'dry') await canvas.screenshot({ path: info.outputPath(`p009-${name}.png`) })
+    }
+  }
+  await page.goto(dev ? '/?ripples=off&caustics=off' : '/?bubbles=off&attenuation=off')
+  await waitForModels(page)
+  const before = await canvas.screenshot()
+  const buffer = await page.evaluateHandle(() => {
+    const mesh = window.observedScene!.getObjectByName('bubbles') as InstancedMesh
+    const array = mesh.instanceMatrix.array
+    return { array, initial: array.slice() }
+  })
+  await advanceWater(page)
+  expect((await canvas.screenshot()).equals(before)).toBe(false)
+  const result = await page.evaluate(({ array, initial }) => {
+    const scene = window.observedScene!
+    const mesh = scene.getObjectByName('bubbles') as InstancedMesh
+    const recycled = array.some((value, i) => i % 16 === 13 && value < initial[i])
+    return { recycled, same: array === mesh.instanceMatrix.array, attenuation: !!scene.fog }
+  }, buffer)
+  expect(result).toEqual({ recycled: true, same: true, attenuation: true })
+  await buffer.dispose()
 })
 
 test('반투명 시험체는 개발 화면에서만 물과 전면 유리 뒤에 보인다', async ({ page }, info) => {
@@ -224,12 +267,13 @@ test('반투명 시험체는 개발 화면에서만 물과 전면 유리 뒤에 
 
     // 끝에서 한 번 더 눌러도 시험체와 유리 사이에 2mm가 남는다.
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp')
+    const contrast: number[] = []
     for (const z of [-132, -66, 0, 66, 132]) {
       if (z !== -132) await page.keyboard.press('ArrowDown')
       await expect.poll(() => frame.jsonValue()).toEqual({ order, z: z / 1000 })
       const png = await canvas.screenshot({ path: info.outputPath(`p007-${background}-${z}.png`) })
       // 정면에서 지름 40~45px인 시험체가 수면 경계에 잘리지 않아야 한다.
-      const { visible, bright } = await canvas.evaluate(async (_, data) => {
+      const { visible, bright, red } = await canvas.evaluate(async (_, data) => {
         const image = new Image()
         image.src = 'data:image/png;base64,' + data
         await image.decode()
@@ -237,14 +281,19 @@ test('반투명 시험체는 개발 화면에서만 물과 전면 유리 뒤에 
         ctx.drawImage(image, 0, 0)
         const pixels = ctx.getImageData(image.width / 2 - 30, 140, 60, 80).data
         let count = 0
+        let red = 0
         for (let i = 0; i < pixels.length; i += 4) {
+          red = Math.max(red, pixels[i] - pixels[i + 1])
           if (pixels[i] > pixels[i + 1] + 20 && pixels[i] > pixels[i + 2] + 20) count++
         }
-        return { visible: count, bright: ctx.getImageData(80, 120, 1, 1).data[1] > 140 }
+        return { visible: count, red, bright: ctx.getImageData(80, 120, 1, 1).data[1] > 140 }
       }, png.toString('base64'))
       expect(bright).toBe(background === 'light')
       expect(visible).toBeGreaterThan(1100)
+      contrast.push(red)
     }
+    expect(contrast[0]).toBeLessThan(contrast[2])
+    expect(contrast[2]).toBeLessThan(contrast[4])
     const position = () => page.evaluate(() => window.observedScene!.getObjectByName('transparency-probe')!.position.toArray())
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Shift+ArrowLeft')

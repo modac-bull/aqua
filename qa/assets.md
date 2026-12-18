@@ -15,6 +15,7 @@
 | guppy, corydoras | MVP 생물 | 개별 모델 | — | — | 미확보 |
 | studio | 무한 배경·받침대·접촉 그림자 | 절차 생성 | [Studio](../src/scene/Studio.tsx) · Three.js와 Drei | 외부 모델·텍스처 없음 | P-004 정면 구도 확인, 그림자는 정적 표현 |
 | ripples, caustics | 수면 반사·바닥 빛무늬 | 절차 생성 | AQUA · Codex [파형과 투영](../src/scene/water/shaders.ts) · [빛무늬](../src/scene/water/caustics.ts) | 외부 입력 파일·후처리 없음 | P-008 수면 노멀과 256×256 단일 채널 텍스처 1장, 수심에 따라 대비 감소 |
+| bubbles | 양쪽에서 올라오는 공기방울 | 실행 시 생성 | AQUA · Codex [기포 표면](../src/scene/water/Bubbles.tsx) · [상승 경로](../src/scene/water/bubbleMotion.ts) | 외부 입력 파일·후처리 없음 | P-009 정면용 평면 20개가 64×64 텍스처 1장과 재질을 공유 |
 | water, filter | 환경음 | 직접 녹음 또는 이용 가능한 음원 | — | — | 미확보 |
 
 한 개의 파일마다 원본 주소·취득일·라이선스 근거·필요한 표기·변경 내역·배포 경로를 적는다. AI 보조 제작은 도구, 입력 자료의 출처와 후처리도 기록한다. 외부 공개 전 게임 포함 배포와 웹에서의 파일 제공 조건을 확인한다.

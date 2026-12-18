@@ -20,7 +20,7 @@ export function Tank({ bounds, showGlass = true, showWater = true, ripplePhase }
     <group>
       <mesh name="bottom" visible={showGlass} position={[0, bottom - glass / 2, 0]}>
         <boxGeometry args={[outerWidth, glass, depth + glass * 2]} />
-        <meshBasicMaterial toneMapped={false}>
+        <meshBasicMaterial fog={false} toneMapped={false}>
           <GradientTexture
             stops={[0, 0.1, 0.22, 0.7, 0.86, 1]}
             colors={['#bce2cf', '#537e70', '#203c33', '#0e211c', '#618f7c', '#162a26']}
@@ -31,21 +31,21 @@ export function Tank({ bounds, showGlass = true, showWater = true, ripplePhase }
         <group key={x} visible={showGlass} position={[x, top / 2, 0]}>
           <mesh name="side-glass" renderOrder={order.side}>
             <boxGeometry args={[glass, top, depth]} />
-            <meshStandardMaterial transparent opacity={0.26} depthWrite={false}>
+            <meshStandardMaterial fog={false} transparent opacity={0.26} depthWrite={false}>
               <GradientTexture stops={[0, 0.25, 1]} colors={['#ccf0e8', '#99bcaa', '#1e3632']} />
             </meshStandardMaterial>
           </mesh>
           <mesh position={[0, (top - rim) / 2, 0]} renderOrder={order.side}>
             <boxGeometry args={[glass, rim, depth]} />
-            <meshBasicMaterial color="#a1c7b9" transparent opacity={0.35} depthWrite={false} />
+            <meshBasicMaterial fog={false} color="#a1c7b9" transparent opacity={0.35} depthWrite={false} />
           </mesh>
           <mesh position={[0, 0, back]} renderOrder={order.back}>
             <planeGeometry args={[glass, top]} />
-            <meshBasicMaterial color="#15231e" transparent opacity={0.75} depthWrite={false} />
+            <meshBasicMaterial fog={false} color="#15231e" transparent opacity={0.75} depthWrite={false} />
           </mesh>
           <mesh name="glass-edge" position={[0, 0, front]} rotation={[0, 0, Math.sign(x) * Math.PI / 2]}>
             <planeGeometry args={[top, glass]} />
-            <meshBasicMaterial toneMapped={false}>
+            <meshBasicMaterial fog={false} toneMapped={false}>
               <GradientTexture
                 stops={[0, 0.14, 0.32, 0.72, 0.88, 1]}
                 colors={['#e2fff8', '#649685', '#10372e', '#477d69', '#b9e7d7', '#335a4c']}
@@ -62,17 +62,17 @@ export function Tank({ bounds, showGlass = true, showWater = true, ripplePhase }
             position={[0, top / 2, 0]}
           >
             <boxGeometry args={[outerWidth, top, glass]} />
-            <meshStandardMaterial color="#d7ede2" transparent opacity={0.04} depthWrite={false} />
+            <meshStandardMaterial fog={false} color="#d7ede2" transparent opacity={0.04} depthWrite={false} />
           </mesh>
           <mesh position={[0, top - rim / 2, 0]} renderOrder={z > 0 ? order.rim : order.back}>
             <boxGeometry args={[outerWidth, rim, glass]} />
-            <meshBasicMaterial color="#cbe8db" transparent opacity={z > 0 ? 0.8 : 0.28} depthWrite={false} />
+            <meshBasicMaterial fog={false} color="#cbe8db" transparent opacity={z > 0 ? 0.8 : 0.28} depthWrite={false} />
           </mesh>
         </group>
       ))}
       <mesh name="water" visible={showWater} renderOrder={order.water} position={[0, surface / 2, 0]}>
         <boxGeometry args={[width, surface, depth]} />
-        <meshBasicMaterial transparent opacity={0.43} depthWrite={false} toneMapped={false}>
+        <meshBasicMaterial fog={false} transparent opacity={0.43} depthWrite={false} toneMapped={false}>
           <GradientTexture
             type={GradientType.Radial} width={256} size={256}
             repeat={[0.86, 0.5]} offset={[0.07, 0]}
@@ -86,7 +86,7 @@ export function Tank({ bounds, showGlass = true, showWater = true, ripplePhase }
       >
         <planeGeometry args={[width, depth]} />
         <meshBasicMaterial
-          transparent opacity={0.86} depthWrite={false} toneMapped={false}
+          fog={false} transparent opacity={0.86} depthWrite={false} toneMapped={false}
           onBeforeCompile={ripplePhase && (shader => ripples(shader, ripplePhase))}
         >
           <GradientTexture

@@ -6,6 +6,7 @@ import { Studio } from './Studio'
 import { Tank } from './Tank'
 import { TerrainMesh } from './TerrainMesh'
 import { TransparencyProbe } from './TransparencyProbe'
+import { Bubbles } from './water/Bubbles'
 import { createWaterClock } from './water/clock'
 import { WaterMotion } from './water/WaterMotion'
 
@@ -15,6 +16,8 @@ const probe = settings?.get('probe')
 const showWater = settings?.get('water') !== 'off'
 const showRipples = showWater && settings?.get('ripples') !== 'off'
 const showCaustics = showWater && settings?.get('caustics') !== 'off'
+const attenuation = showWater && settings?.get('attenuation') !== 'off'
+const showBubbles = showWater && settings?.get('bubbles') !== 'off'
 
 type SceneProps = SceneryProps & { terrain: Terrain }
 
@@ -62,7 +65,7 @@ export class TestScene extends Component<SceneProps> {
             },
           } : undefined}
         >
-          <Studio tank={this.props.terrain.bounds} bright={probe === 'light'} />
+          <Studio tank={this.props.terrain.bounds} bright={probe === 'light'} attenuation={attenuation} />
           <Tank
             bounds={this.props.terrain.bounds}
             showGlass={settings?.get('glass') !== 'off'}
@@ -70,7 +73,8 @@ export class TestScene extends Component<SceneProps> {
             ripplePhase={showRipples ? this.water.phase : undefined}
           />
           <TerrainMesh terrain={this.props.terrain} causticPhase={showCaustics ? this.water.phase : undefined} />
-          {(showRipples || showCaustics) && <WaterMotion clock={this.water} />}
+          {showBubbles && <Bubbles terrain={this.props.terrain} phase={this.water.phase} />}
+          {(showRipples || showCaustics || showBubbles) && <WaterMotion clock={this.water} />}
           <Scenery placements={this.props.placements} catalog={this.props.catalog} />
           {(probe === 'light' || probe === 'dark') && <TransparencyProbe tank={this.props.terrain.bounds} />}
         </Canvas>
