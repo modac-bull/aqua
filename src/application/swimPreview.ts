@@ -1,3 +1,4 @@
+import type { Fish } from '../contracts/generated/save-v1'
 import { createFishMover, swimHz as hz, type Sphere } from '../domain/fish/avoidance'
 import { explore, flock } from '../domain/fish/steering'
 import { advancePose } from '../domain/fish/swim'
@@ -6,9 +7,9 @@ import type { Terrain } from '../domain/tank/terrain'
 const maxAcceleration = 0.24
 const poseKeys = ['x', 'y', 'z', 'yaw', 'pitch', 'phase', 'amplitude', 'bend'] as const
 
-export function createSwimPreview(seed: number, terrain: Terrain, obstacles: readonly Sphere[]) {
+export function createSwimPreview(seed: number, terrain: Terrain, obstacles: readonly Sphere[], residents: readonly Fish[]) {
   const move = createFishMover(terrain, obstacles)
-  const fish = Array.from({ length: 10 }, (_, i) => {
+  const fish = residents.map(({ id }, i) => {
     const phase = 2 * Math.PI * ((seed * 0.137 + i * 0.618) % 1)
     const previous = {
       x: (i % 4 - 1.5) * 0.061 + 0.014 * Math.cos(phase),
@@ -18,7 +19,7 @@ export function createSwimPreview(seed: number, terrain: Terrain, obstacles: rea
       yaw: 0, pitch: 0, phase, amplitude: 0.002, bend: 0,
     }
     move(previous, 0)
-    return { previous, current: { ...previous }, phase }
+    return { id, previous, current: { ...previous }, phase }
   })
   const snapshot = fish.map(item => item.previous)
   let tick = 0
@@ -46,7 +47,7 @@ export function createSwimPreview(seed: number, terrain: Terrain, obstacles: rea
   }
 
   function advance(ms: number) {
-    if (!Number.isFinite(ms) || ms <= 0) return
+    if (!fish.length || !Number.isFinite(ms) || ms <= 0) return
     remainder += Math.min(ms, 100) * hz
     while (remainder >= 1000) {
       step()

@@ -2,21 +2,19 @@ import { readFile } from 'node:fs/promises'
 import { Box3, Float32BufferAttribute, Group, Mesh, Vector3 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { expect, test } from 'vitest'
-import { tankBounds } from '../domain/tank/dimensions'
-import { createTerrain } from '../domain/tank/terrain'
-import { quietForestSeed, quietForestTank, quietForestTerrain } from '../presets/quietForest'
-import { modelCatalog, quietForestObstacles, quietForestPlacements } from '../presets/quietForestModels'
+import { createSession } from '../application/session'
+import { quietForest, quietForestTank } from '../presets/quietForest'
+import { modelCatalog, populateQuietForest, quietForestObstacles } from '../presets/quietForestModels'
 import { placeModels } from '../scene/modelPlacement'
 import { swayPlant } from '../scene/plants/sway'
 
-const tank = tankBounds(quietForestTank)
-const terrain = createTerrain(quietForestTerrain(quietForestSeed), tank)
-const items = quietForestPlacements(terrain, quietForestSeed)
+const { terrain, placements: items } = createSession(quietForest)
+const tank = terrain.bounds
 
 test('seed 42로 배치를 재현하고 모든 개체에 고유 ID를 부여한다', () => {
-  expect(quietForestSeed).toBe(42)
-  expect(quietForestPlacements(terrain, 42)).toEqual(items)
-  expect(quietForestPlacements(terrain, 43)).not.toEqual(items)
+  expect(quietForest.seed).toBe(42)
+  expect(createSession(quietForest).placements).toEqual(items)
+  expect(populateQuietForest(terrain, 43).plants).not.toEqual(populateQuietForest(terrain, 42).plants)
   expect(new Set(items.map(item => item.id)).size).toBe(items.length)
   expect(new Set(items.map(item => item.assetId))).toEqual(new Set(Object.keys(modelCatalog)))
 })

@@ -12,9 +12,14 @@
       import { createElement, StrictMode } from 'react'
       import { createRoot } from 'react-dom/client'
       import { Aquarium } from '../../src/app/Aquarium'
+      import { createSession } from '../../src/application/session'
+      import { quietForest } from '../../src/presets/quietForest'
 
       const root = createRoot(document.querySelector('main'))
-      const tank = createElement(StrictMode, null, createElement(Aquarium))
+      const session = createSession(new URLSearchParams(location.search).has('empty')
+        ? { id: 'empty', name: '빈 어항', preset: 'nano30', waterHeightMm: 270, seed: 0 }
+        : quietForest)
+      const tank = createElement(StrictMode, null, createElement(Aquarium, { session }))
       document.querySelector('#toggle').onclick = () => root.render(document.querySelector('canvas') ? null : tank)
       root.render(tank)
     </script>

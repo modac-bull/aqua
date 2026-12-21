@@ -1,17 +1,9 @@
 import { useState } from 'react'
-import { createSwimPreview } from '../application/swimPreview'
-import { tankBounds } from '../domain/tank/dimensions'
-import { createTerrain } from '../domain/tank/terrain'
-import { quietForestSeed, quietForestTank, quietForestTerrain } from '../presets/quietForest'
-import { modelCatalog, neonTetraUrl, quietForestObstacles, quietForestPlacements } from '../presets/quietForestModels'
+import type { AquariumSession } from '../application/session'
+import { modelCatalog, neonTetraUrl } from '../presets/quietForestModels'
 import { TestScene } from '../scene/TestScene'
 import { ViewControls } from './ViewControls'
 import './style.css'
-
-const tank = tankBounds(quietForestTank)
-const terrain = createTerrain(quietForestTerrain(quietForestSeed), tank)
-const placements = quietForestPlacements(terrain, quietForestSeed)
-const swim = createSwimPreview(quietForestSeed, terrain, quietForestObstacles(placements))
 
 const presets = [
   { name: 'Ambient', fps: 20, dpr: 0.75 },
@@ -19,11 +11,11 @@ const presets = [
   { name: 'High', fps: 60, dpr: 1.25 },
 ] as const
 
-export function Aquarium() {
+export function Aquarium({ session }: { session: AquariumSession }) {
   const [quality, setQuality] = useState<(typeof presets)[number]>(presets[1])
   return (
     <TestScene
-      terrain={terrain} placements={placements} catalog={modelCatalog} swim={swim}
+      terrain={session.terrain} placements={session.placements} catalog={modelCatalog} swim={session.swim}
       fishUrl={neonTetraUrl} quality={quality}
     >
       <ViewControls>

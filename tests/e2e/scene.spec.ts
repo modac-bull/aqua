@@ -52,6 +52,8 @@ async function readPlacements(page: Page) {
 }
 
 async function waitForModels(page: Page) {
+  // WebGL 초기화와 수조 배치가 끝난 뒤 각 위치에 모델이 붙었는지 검사한다.
+  await page.waitForFunction(() => !!window.observedScene?.getObjectByName('scenery')?.children.length)
   await expect.poll(async () => (await readPlacements(page)).length).toBe(93)
 }
 
@@ -111,7 +113,7 @@ async function advanceWater(page: Page) {
 
 function captureTank(canvas: Locator, path?: string) {
   // 자동으로 사라지는 도구가 장면의 픽셀 차이로 집계되지 않게 한다.
-  return canvas.screenshot({ path, style: '.view-controls { display: none !important }' })
+  return canvas.screenshot({ path, style: '.view-controls, #toggle { display: none !important }' })
 }
 
 async function checkScene(canvas: Locator, width: number, height: number) {
@@ -473,6 +475,34 @@ async function remountAquarium(page: Page) {
   await released.dispose()
   await toggle.click()
 }
+
+test('새 세션의 수조 규격과 생물 수가 화면과 접근성 설명에 반영된다', async ({ page }, info) => {
+  await page.goto('/')
+  await waitForModels(page)
+  await waitForFish(page)
+  await expect(page.getByRole('img', { name: '네온테트라 10마리가 헤엄치는 60cm 수조 정면' })).toBeVisible()
+  expect(await page.evaluate(() => (window.observedScene!.getObjectByName('body') as InstancedMesh).count)).toBe(10)
+  expect((await readPlacements(page)).filter(item => item.model === 'anubias-a')).toHaveLength(5)
+
+  if (info.project.name === 'dev') {
+    const requests: string[] = []
+    await page.route('**/*.glb', route => {
+      requests.push(route.request().url())
+      return route.continue()
+    })
+    await page.goto('/tests/e2e/scene.html?empty')
+    await page.waitForFunction(() => !!window.observedScene?.getObjectByName('terrain'))
+    await readRenderCounts(page)
+    expect(requests).toEqual([])
+    expect(await readPlacements(page)).toEqual([])
+    expect(await page.evaluate(() => {
+      const scene = window.observedScene!
+      return { fish: !!scene.getObjectByName('fish'), surface: scene.getObjectByName('surface')!.position.y }
+    })).toEqual({ fish: false, surface: 0.27 })
+    await expect(page.getByRole('img', { name: '빈 30cm 수조 정면' })).toBeVisible()
+    await captureTank(page.locator('canvas'), info.outputPath('e01-empty.png'))
+  }
+})
 
 test('두 번 재시작해도 원본 모델과 배치, 렌더 자원 수가 유지된다', async ({ page }, info) => {
   const dev = info.project.name === 'dev'

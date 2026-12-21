@@ -1,6 +1,17 @@
+import type { Fish, Pose } from '../contracts/generated/save-v1'
 import type { Sphere } from '../domain/fish/avoidance'
-import type { ModelId, Placement } from '../domain/tank/placement'
+import type { ModelId, Placement, TankContents } from '../domain/tank/placement'
 import type { Terrain } from '../domain/tank/terrain'
+import type { Catalog } from '../domain/tank/validate'
+
+export const quietForestCatalog: Catalog = new Map([
+  ['rock-a', { kind: 'rock' }],
+  ['wood-a', { kind: 'wood' }],
+  ['anubias-a', { kind: 'plant', attachment: 'surface' }],
+  ['carpet-a', { kind: 'plant', attachment: 'ground' }],
+  ['stem-a', { kind: 'plant', attachment: 'ground' }],
+  ['neon-tetra', { kind: 'fish' }],
+])
 
 export const neonTetraUrl = '/assets/models/neon-tetra.glb'
 
@@ -50,13 +61,15 @@ export function quietForestObstacles(items: readonly Placement[]): readonly Sphe
   return spheres
 }
 
-export function quietForestPlacements(terrain: Terrain, seed: number): readonly Placement[] {
-  const items: Placement[] = []
+export function populateQuietForest(terrain: Terrain, seed: number): TankContents {
+  const hardscape: TankContents['hardscape'] = []
+  const plants: TankContents['plants'] = []
   function ground(id: string, assetId: ModelId, x: number, z: number, yaw: number, scale: number) {
-    items.push({
-      id, assetId, parentId: null,
-      pose: { positionM: [x, terrain.heightAt(x, z), z], rotationXYZRad: [0, yaw, 0], scale },
-    })
+    const pose: Pose = { positionM: [x, terrain.heightAt(x, z), z], rotationXYZRad: [0, yaw, 0], scale }
+    const kind = quietForestCatalog.get(assetId)?.kind
+    if (kind === 'rock' || kind === 'wood') hardscape.push({ id, kind, assetId, pose })
+    else if (kind === 'plant') plants.push({ id, assetId, parentId: null, pose, growth: 0.5 })
+    else throw new RangeError(`배치할 수 없는 모델입니다. (${assetId})`)
   }
 
   ground('wood1', 'wood-a', 0.154, 0.014, 0.06, 1)
@@ -69,8 +82,8 @@ export function quietForestPlacements(terrain: Terrain, seed: number): readonly 
   ground('rock7', 'rock-a', -0.142, 0.109, -1.48, 0.47)
   ground('rock8', 'rock-a', 0.226, 0.105, 1.3, 0.46)
 
-  function attach(id: string, parentId: string, pose: Placement['pose']) {
-    items.push({ id, assetId: 'anubias-a', parentId, pose })
+  function attach(id: string, parentId: string, pose: Pose) {
+    plants.push({ id, assetId: 'anubias-a', parentId, pose, growth: 0.5 })
   }
   attach('leaf1', 'wood1', { positionM: [-0.026, 0.052, 0.012], rotationXYZRad: [0.35, -0.6, 0.1], scale: 1.1 })
   attach('leaf2', 'wood1', { positionM: [-0.085, 0.084, 0.008], rotationXYZRad: [0.2, 1, 0.45], scale: 0.74 })
@@ -105,5 +118,9 @@ export function quietForestPlacements(terrain: Terrain, seed: number): readonly 
   patch('bank-right', 'carpet-a', 0.261, 0.075, 6, -0.026, 1.24)
   patch('path-left', 'carpet-a', -0.093, 0.005, 4, 0.018, 0.86)
   patch('path-right', 'carpet-a', 0.09, -0.024, 4, -0.016, 0.9)
-  return items
+
+  const fish = Array.from({ length: 10 }, (_, i): Fish => ({
+    id: `f${i + 1}`, speciesId: 'neon-tetra', ageSec: 0, satiety: 1, stress: 0,
+  }))
+  return { hardscape, plants, fish }
 }

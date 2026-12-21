@@ -1,7 +1,7 @@
 import type { Tank } from '../../contracts/generated/save-v1'
 import { tankBounds, tankSizes } from './dimensions'
 
-type EmptyTankInput = Pick<Tank, 'id' | 'name' | 'preset' | 'waterHeightMm' | 'seed'>
+export type EmptyTankInput = Pick<Tank, 'id' | 'name' | 'preset' | 'waterHeightMm' | 'seed'>
 
 export function createEmptyTank({ id, name, preset, waterHeightMm, seed }: EmptyTankInput) {
   if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) {

@@ -23,7 +23,6 @@ const attenuation = showWater && settings?.get('attenuation') !== 'off'
 const showBubbles = showWater && settings?.get('bubbles') !== 'off'
 const showFish = settings?.get('fish') !== 'off'
 const showSway = settings?.get('sway') !== 'off'
-const animated = showRipples || showCaustics || showBubbles || showFish || showSway
 
 type SceneProps = SceneryProps & {
   terrain: Terrain
@@ -36,7 +35,7 @@ type SceneProps = SceneryProps & {
 export class TestScene extends Component<SceneProps> {
   state = { failed: false }
   stats = debug ? createRef<RenderStats>() : null
-  water = createWaterClock(showFish ? this.props.swim.advance : undefined)
+  water = createWaterClock(showFish ? ms => this.props.swim.advance(ms) : undefined)
 
   // 실제 장면의 캔버스에서 한 번 만든 컨텍스트를 Three.js가 그대로 사용한다.
   checkContext = (canvas: HTMLCanvasElement | null) => {
@@ -63,6 +62,13 @@ export class TestScene extends Component<SceneProps> {
       )
     }
 
+    const { terrain, swim, placements } = this.props
+    const widthCm = Math.round((terrain.bounds.right - terrain.bounds.left) * 100)
+    const hasFish = showFish && swim.fish.length > 0
+    const hasScenery = placements.length > 0
+    const animated = showRipples || showCaustics || showBubbles || hasFish || (showSway && hasScenery)
+    const description = hasFish ? `네온테트라 ${swim.fish.length}마리가 헤엄치는`
+      : hasScenery ? '수초 사이로 모래길이 이어지는' : '빈'
     return (
       <>
         <Canvas
@@ -71,27 +77,27 @@ export class TestScene extends Component<SceneProps> {
           frameloop="demand"
           dpr={this.props.quality.dpr}
           role="img"
-          aria-label={showFish ? '네온테트라 10마리가 헤엄치는 60cm 수조 정면' : '수초 사이로 모래길이 이어지는 60cm 수조 정면'}
+          aria-label={`${description} ${widthCm}cm 수조 정면`}
           scene={debug ? {
             onAfterRender: renderer => this.stats?.current?.record(renderer),
           } : undefined}
         >
-          <Studio tank={this.props.terrain.bounds} bright={probe === 'light'} attenuation={attenuation} />
+          <Studio tank={terrain.bounds} bright={probe === 'light'} attenuation={attenuation} />
           <Tank
-            bounds={this.props.terrain.bounds}
+            bounds={terrain.bounds}
             showGlass={settings?.get('glass') !== 'off'}
             showWater={showWater}
             ripplePhase={showRipples ? this.water.phase : undefined}
           />
-          <TerrainMesh terrain={this.props.terrain} causticPhase={showCaustics ? this.water.phase : undefined} />
-          {showBubbles && <Bubbles terrain={this.props.terrain} phase={this.water.phase} />}
-          {showFish && <NeonTetras url={this.props.fishUrl} swim={this.props.swim} />}
+          <TerrainMesh terrain={terrain} causticPhase={showCaustics ? this.water.phase : undefined} />
+          {showBubbles && <Bubbles terrain={terrain} phase={this.water.phase} />}
+          {hasFish && <NeonTetras url={this.props.fishUrl} swim={swim} />}
           <WaterMotion
             clock={this.water} fps={this.props.quality.fps} animated={animated}
-            onResume={showFish ? this.props.swim.resetAccumulator : undefined}
+            onResume={hasFish ? swim.resetAccumulator : undefined}
           />
-          <Scenery placements={this.props.placements} catalog={this.props.catalog} phase={showSway ? this.water.phase : undefined} />
-          {(probe === 'light' || probe === 'dark') && <TransparencyProbe tank={this.props.terrain.bounds} />}
+          {hasScenery && <Scenery placements={placements} catalog={this.props.catalog} phase={showSway ? this.water.phase : undefined} />}
+          {(probe === 'light' || probe === 'dark') && <TransparencyProbe tank={terrain.bounds} />}
         </Canvas>
         {this.props.children}
         {debug && <RenderStats ref={this.stats} />}

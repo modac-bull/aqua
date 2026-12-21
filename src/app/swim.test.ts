@@ -2,19 +2,17 @@ import { readFile } from 'node:fs/promises'
 import { InstancedMesh } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { expect, test } from 'vitest'
-import { createSwimPreview } from '../application/swimPreview'
+import { createSession } from '../application/session'
 import { createFishMover, fishRadius } from '../domain/fish/avoidance'
-import { tankBounds } from '../domain/tank/dimensions'
-import { createTerrain } from '../domain/tank/terrain'
-import { quietForestSeed, quietForestTank, quietForestTerrain } from '../presets/quietForest'
-import { neonTetraUrl, quietForestObstacles, quietForestPlacements } from '../presets/quietForestModels'
+import { quietForest } from '../presets/quietForest'
+import { neonTetraUrl, quietForestObstacles } from '../presets/quietForestModels'
 import { createTetras } from '../scene/fish/tetraMesh'
 import { disposeModel } from '../scene/models'
 import { createWaterClock } from '../scene/water/clock'
 
-const terrain = createTerrain(quietForestTerrain(quietForestSeed), tankBounds(quietForestTank))
-const obstacles = quietForestObstacles(quietForestPlacements(terrain, quietForestSeed))
-const start = () => createSwimPreview(quietForestSeed, terrain, obstacles)
+const { terrain, placements } = createSession(quietForest)
+const obstacles = quietForestObstacles(placements)
+const start = () => createSession(quietForest).swim
 
 test('20·30·60 FPS에서 60초마다 같은 1,800틱과 열 마리의 위치·속도·자세를 재현한다', () => {
   function sample(hz: number) {
