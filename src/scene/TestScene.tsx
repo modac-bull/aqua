@@ -29,6 +29,7 @@ type SceneProps = SceneryProps & {
   swim: SwimPreview
   fishUrl: string
   quality: { fps: FrameRate, dpr: number }
+  editing: boolean
   children?: ReactNode
 }
 
@@ -62,7 +63,7 @@ export class TestScene extends Component<SceneProps> {
       )
     }
 
-    const { terrain, swim, placements } = this.props
+    const { terrain, swim, placements, editing } = this.props
     const widthCm = Math.round((terrain.bounds.right - terrain.bounds.left) * 100)
     const hasFish = showFish && swim.fish.length > 0
     const hasScenery = placements.length > 0
@@ -77,12 +78,12 @@ export class TestScene extends Component<SceneProps> {
           frameloop="demand"
           dpr={this.props.quality.dpr}
           role="img"
-          aria-label={`${description} ${widthCm}cm 수조 정면`}
+          aria-label={editing ? `${widthCm}cm 수조 편집` : `${description} ${widthCm}cm 수조 정면`}
           scene={debug ? {
             onAfterRender: renderer => this.stats?.current?.record(renderer),
           } : undefined}
         >
-          <Studio tank={terrain.bounds} bright={probe === 'light'} attenuation={attenuation} />
+          <Studio tank={terrain.bounds} bright={probe === 'light'} attenuation={attenuation} editing={editing} />
           <Tank
             bounds={terrain.bounds}
             showGlass={settings?.get('glass') !== 'off'}
@@ -93,7 +94,7 @@ export class TestScene extends Component<SceneProps> {
           {showBubbles && <Bubbles terrain={terrain} phase={this.water.phase} />}
           {hasFish && <NeonTetras url={this.props.fishUrl} swim={swim} />}
           <WaterMotion
-            clock={this.water} fps={this.props.quality.fps} animated={animated}
+            clock={this.water} fps={this.props.quality.fps} animated={animated || editing}
             onResume={hasFish ? swim.resetAccumulator : undefined}
           />
           {hasScenery && <Scenery placements={placements} catalog={this.props.catalog} phase={showSway ? this.water.phase : undefined} />}

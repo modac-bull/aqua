@@ -5,11 +5,17 @@ import { FullscreenButton } from './FullscreenButton'
 
 const idleMs = 4000
 
-export function ViewControls({ children }: { children: ReactNode }) {
+type Props = { children: ReactNode, editing: boolean, onToggleEdit(): void }
+
+export function ViewControls({ children, editing, onToggleEdit }: Props) {
   const panel = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const controls = panel.current!
+    if (editing) {
+      controls.removeAttribute('data-idle')
+      return
+    }
     let timer: number
     function show() {
       controls.removeAttribute('data-idle')
@@ -43,13 +49,25 @@ export function ViewControls({ children }: { children: ReactNode }) {
       window.removeEventListener('keydown', onKey)
       document.removeEventListener('fullscreenchange', show)
     }
-  }, [])
+  }, [editing])
 
   return (
-    <div ref={panel} className="view-controls" role="group" aria-label="감상 도구">
+    <div ref={panel} className="view-controls" role="group" aria-label={editing ? '편집 도구' : '감상 도구'}>
       {children}
+      <button type="button" onClick={onToggleEdit} aria-label={editing ? '편집 취소' : '편집'}>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d={editing ? 'M6 6l12 12M6 18L18 6' : 'M4 16l12-12a3 3 0 0 1 4 4L8 20l-5 1zM14 6l4 4'} />
+        </svg>
+        {editing ? '취소' : '편집'}
+      </button>
       <AmbientSound />
       <FullscreenButton />
+      {editing && (
+        <span className="camera-guide" role="status">
+          <strong>편집 중</strong> 드래그로 회전 · 휠로 줌 · 우클릭 드래그로 이동
+        </span>
+      )}
     </div>
   )
 }

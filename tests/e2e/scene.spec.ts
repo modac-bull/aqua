@@ -1,10 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import type { InstancedMesh, Mesh, Scene } from 'three'
+import type { Camera, InstancedMesh, Mesh, Scene } from 'three'
+import type { AquariumSession } from '../../src/application/session'
 import { measurePerformance } from './performance'
 
 declare global {
   interface Window {
     observedScene?: Scene
+    testSession: AquariumSession
     waterTimeMs: number
     pendingFrames: Set<number>
   }
@@ -193,6 +195,70 @@ test('창 비율과 드래그에 관계없이 수조와 소일 사이 모래길�
       expect(during.equals(before), '드래그 중 정면 고정').toBe(true)
       expect((await captureTank(canvas)).equals(before), '드래그 종료 후 정면 고정').toBe(true)
     })
+  }
+})
+
+test('편집 중에만 카메라를 조작하고 취소하면 정면 구도와 시간 정책이 돌아온다', async ({ page }, info) => {
+  const dev = info.project.name === 'dev'
+  await page.setViewportSize({ width: 640, height: 360 })
+  await page.goto(dev ? '/tests/e2e/scene.html' : '/')
+  await waitForModels(page)
+  await waitForFish(page)
+  const view = () => page.evaluate(async () => {
+    const scene = window.observedScene!
+    const camera = await new Promise<Camera>(resolve => {
+      const previous = scene.onAfterRender
+      scene.onAfterRender = function (...args) {
+        scene.onAfterRender = previous
+        previous.apply(this, args)
+        resolve(args[2])
+      }
+    })
+    const body = scene.getObjectByName('body') as InstancedMesh
+    return {
+      camera: { world: camera.matrixWorld.toArray(), projection: camera.projectionMatrix.toArray() },
+      fish: Array.from(body.instanceMatrix.array),
+      school: body.uuid,
+    }
+  })
+  async function drag(button: 'left' | 'right') {
+    await page.mouse.move(280, 160)
+    await page.mouse.down({ button })
+    await page.mouse.move(320, 185, { steps: 3 })
+    await page.mouse.up({ button })
+  }
+  const front = await view()
+  const policies = dev ? [{ paused: true, speed: 5 }, { paused: false, speed: 60 }] as const
+    : [{ paused: false, speed: 1 }] as const
+  for (const policy of policies) {
+    if (dev) await page.evaluate(value => window.testSession.setTimePolicy(value), policy)
+    await page.mouse.move(270, 150)
+    await page.getByRole('button', { name: '편집', exact: true }).click()
+    await expect(page.getByRole('img', { name: '60cm 수조 편집' })).toBeVisible()
+    if (dev) {
+      expect(await page.evaluate(() => window.testSession.timePolicy)).toEqual({ ...policy, paused: true })
+    }
+    const fixed = await view()
+    expect(fixed.camera).not.toEqual(front.camera)
+    await drag('left')
+    const orbit = await view()
+    expect(orbit.camera.world.slice(0, 12)).not.toEqual(fixed.camera.world.slice(0, 12))
+    await page.mouse.wheel(0, -240)
+    await expect.poll(async () => (await view()).camera.world[14]).toBeLessThan(orbit.camera.world[14])
+    const zoom = await view()
+    await drag('right')
+    const pan = await view()
+    expect(pan.camera.world.slice(12)).not.toEqual(zoom.camera.world.slice(12))
+    expect(pan.fish).toEqual(fixed.fish)
+    await page.getByRole('button', { name: '편집 취소' }).click()
+    await expect(page.getByRole('img', { name: /수조 정면/ })).toBeVisible()
+    if (dev) expect(await page.evaluate(() => window.testSession.timePolicy)).toEqual(policy)
+    await expect.poll(async () => (await view()).camera).toEqual(front.camera)
+    await drag('left')
+    const resumed = await view()
+    expect(resumed.camera).toEqual(front.camera)
+    expect(resumed.school).toBe(front.school)
+    expect(resumed.fish).not.toEqual(fixed.fish)
   }
 })
 

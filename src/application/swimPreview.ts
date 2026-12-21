@@ -7,7 +7,9 @@ import type { Terrain } from '../domain/tank/terrain'
 const maxAcceleration = 0.24
 const poseKeys = ['x', 'y', 'z', 'yaw', 'pitch', 'phase', 'amplitude', 'bend'] as const
 
-export function createSwimPreview(seed: number, terrain: Terrain, obstacles: readonly Sphere[], residents: readonly Fish[]) {
+export function createSwimPreview(
+  seed: number, terrain: Terrain, obstacles: readonly Sphere[], residents: readonly Fish[], isEditing: () => boolean,
+) {
   const move = createFishMover(terrain, obstacles)
   const fish = residents.map(({ id }, i) => {
     const phase = 2 * Math.PI * ((seed * 0.137 + i * 0.618) % 1)
@@ -49,7 +51,7 @@ export function createSwimPreview(seed: number, terrain: Terrain, obstacles: rea
   }
 
   function advance(ms: number) {
-    if (!fish.length || !Number.isFinite(ms) || ms <= 0) return
+    if (isEditing() || !fish.length || !Number.isFinite(ms) || ms <= 0) return
     remainder += Math.min(ms, 100) * hz
     while (remainder >= 1000) {
       step()

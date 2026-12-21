@@ -19,6 +19,7 @@
       const session = createSession(new URLSearchParams(location.search).has('empty')
         ? { id: 'empty', name: '빈 어항', preset: 'nano30', waterHeightMm: 270, seed: 0 }
         : quietForest)
+      window.testSession = session
       const tank = createElement(StrictMode, null, createElement(Aquarium, { session }))
       document.querySelector('#toggle').onclick = () => root.render(document.querySelector('canvas') ? null : tank)
       root.render(tank)

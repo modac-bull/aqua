@@ -90,3 +90,53 @@ test('한 어항의 유영과 복사본의 배치 변경이 다른 어항에 전
   expect(a.snapshot()).toEqual(b.snapshot())
   expect(a.snapshot()).not.toEqual(saved)
 })
+
+test.each([
+  { paused: true, speed: 5 },
+  { paused: false, speed: 60 },
+] as const)('편집 중에만 유영을 멈추고 취소하면 정지 $paused, 배속 $speed 유지', policy => {
+  const session = createSession(quietForest)
+  session.setTimePolicy(policy)
+  const before = session.snapshot()
+  const { swim, terrain, placements } = session
+  swim.advance(50)
+  const pose = structuredClone(swim.fish)
+  session.beginEdit()
+  session.beginEdit()
+  session.setTimePolicy({ paused: false, speed: 1 })
+  expect(session.editing).toBe(true)
+  expect(session.timePolicy).toEqual({ paused: true, speed: policy.speed })
+  expect(session.terrain).toBe(terrain)
+  expect(session.placements).toBe(placements)
+  expect(session.snapshot()).toEqual(before)
+  swim.advance(5000)
+  expect(swim.tick).toBe(1)
+  expect(swim.alpha).toBe(0.5)
+  expect(swim.fish).toEqual(pose)
+
+  session.cancelEdit()
+  session.cancelEdit()
+  expect(session.editing).toBe(false)
+  expect(session.timePolicy).toEqual(policy)
+  expect(session.snapshot()).toEqual(before)
+  swim.advance(50)
+  expect(swim.tick).toBe(3)
+  expect(swim.alpha).toBe(0)
+  expect(swim.fish).not.toEqual(pose)
+})
+
+test('잘못된 시간 정책을 거부하고 빈 어항의 편집 상태를 다른 세션과 분리한다', () => {
+  const session = createSession(empty)
+  const other = createSession(empty)
+  const before = session.snapshot()
+  // @ts-expect-error 외부에서 지원하지 않는 배속을 전달한 경우
+  expect(() => session.setTimePolicy({ paused: true, speed: 0 })).toThrow(RangeError)
+  // @ts-expect-error 문자열을 정지 상태로 사용할 수 없다.
+  expect(() => session.setTimePolicy({ paused: 'false', speed: 10 })).toThrow(RangeError)
+  session.beginEdit()
+  expect(session.timePolicy.paused).toBe(true)
+  expect(other.editing).toBe(false)
+  expect(other.timePolicy).toEqual({ paused: false, speed: 1 })
+  session.cancelEdit()
+  expect(session.snapshot()).toEqual(before)
+})

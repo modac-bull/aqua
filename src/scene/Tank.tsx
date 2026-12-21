@@ -72,7 +72,9 @@ export function Tank({ bounds, showGlass = true, showWater = true, ripplePhase }
       ))}
       <mesh name="water" visible={showWater} renderOrder={order.water} position={[0, surface / 2, 0]}>
         <boxGeometry args={[width, surface, depth]} />
-        <meshBasicMaterial fog={false} transparent opacity={0.43} depthWrite={false} toneMapped={false}>
+        {/* 비스듬히 볼 때 바닥재 단면과 겹친 물의 색층이 줄무늬로 갈라지지 않게 한다. */}
+        <meshBasicMaterial fog={false} transparent opacity={0.43} depthWrite={false} toneMapped={false}
+          polygonOffset polygonOffsetFactor={-1}>
           <GradientTexture
             type={GradientType.Radial} width={256} size={256}
             repeat={[0.86, 0.5]} offset={[0.07, 0]}
