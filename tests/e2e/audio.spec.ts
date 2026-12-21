@@ -102,9 +102,15 @@ test('오디오 시작 거부 후 재시도하고 개발 모드에서 재마운�
     }
   })
   const button = page.getByRole('button', { name: '환경음' })
+  await page.mouse.move(400, 300)
   await button.click()
   await expect(button).toContainText('재시도')
   await expect.poll(() => state(page)).toEqual(['closed'])
+  if (info.project.name === 'production') {
+    // 실제 감상 화면에서는 재시도 전에 도구가 자동으로 숨겨질 수 있다.
+    await expect(page.locator('.view-controls')).toBeHidden({ timeout: 7000 })
+    await page.mouse.move(420, 320)
+  }
   await button.click()
   await expectSound(page)
   if (info.project.name === 'dev') {

@@ -1,6 +1,13 @@
 # 작업 진행표
 
-**M7 · P-019 통합 검증 — 검증 대기**. [기준 장치 실측](../qa/performance.md)을 마친 뒤 [P-020 진입 판단](prototype/M7.md)으로 넘어간다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+**M7 · P-020 진입 판단 기록 완료. MVP 진입 판정은 보류한다.** P-019는 M4 16GB 실측 대기다. 기준 장치 확보 시 P-019를 재개하고, 그동안 독립적으로 진행 가능한 작업은 [E01-01 어항 생성](mvp/E01.md)이다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+
+### P-020 검증 기록 · 2026-12-21
+
+- M6 완료와 P-019의 장비 대기를 재확인하고 [인계 지침](../docs/07-codex-handoff.md)에 따라 독립적인 [10분 무조작 관찰과 진입 판단](../qa/acceptance.md)을 진행했다. 최종 에셋 감상과 기준 기기 성능 검토가 남았다.
+- [어군의 좌우 왕복](../qa/captures/p020-school.svg)이 평균 11.62초 간격으로 반복됐다. P-011 재검토 방법을 기록했다. 기준 장면은 seed 42로 재현되고 [M3 Pro 관찰](../qa/performance.md)에서 컨텍스트 손실은 없었다.
+- 프로덕션 [환경음 검사](../tests/e2e/audio.spec.ts)에서 재시도 직전에 감상 도구가 숨겨져 클릭 대기가 만료됐다. 도구가 숨겨진 뒤 포인터로 복귀해 재시도하도록 검사 순서를 고쳤다.
+- `npm run typecheck`, `npm run lint`, `npm run test`(87건), `npm run build`, `npm run test:e2e`(36건) 통과. 기존 Vite 번들 크기 경고가 남았다. 게임 코드 및 데이터 계약은 유지했다.
 
 ### P-019 검증 기록 · 2026-12-21
 
@@ -144,8 +151,8 @@
 | [P-016](prototype/M6.md) | 프레임과 탭 수명 | 완료 | [예약 취소](../src/scene/water/clock.test.ts)·[유영 자세 유지](../src/app/swim.test.ts)·[오디오 복귀](../tests/e2e/audio.spec.ts) 검사 통과. [반복 전환 실측](../qa/performance.md). 다음 P-017 |
 | [P-017](prototype/M6.md) | 계측 | 완료 | [표본 경계·p95 검사](../src/scene/renderWindow.test.ts), [실제 렌더·패널 제거 검사](../tests/e2e/scene.spec.ts) 통과. [활성·숨김 분리 실측](../qa/performance.md). 다음 P-018 |
 | [P-018](prototype/M6.md) | 전체 화면 | 완료 | [자동 숨김·키보드와 포인터 복귀·Esc 종료·거부 후 재시도 검사](../tests/e2e/scene.spec.ts) 통과. [고정 구도와 자원 수 비교](../qa/performance.md). 다음 P-019 |
-| [P-019](prototype/M7.md) | 통합 검증 | 검증 대기 | [탭 복귀·자원 해제와 M3 Pro 예비 측정](../qa/performance.md) 확인. M4 16GB에서 60분 실측 후 다음 P-020 |
-| [P-020](prototype/M7.md) | 진입 판단 | 대기 | — |
+| [P-019](prototype/M7.md) | 통합 검증 | 검증 대기 | [탭 복귀·자원 해제와 M3 Pro 예비 측정](../qa/performance.md) 확인. M4 16GB에서 60분 실측 후 P-020 판정 재검토 |
+| [P-020](prototype/M7.md) | 진입 판단 | 완료 | [10분 관찰과 품질·데이터·성능 판단](../qa/acceptance.md) 기록. 판정 보류. P-019 실측 대기 중 독립 작업은 E01-01 |
 
 ## MVP · 35건
 

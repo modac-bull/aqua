@@ -2,7 +2,9 @@
 
 실사형 담수 어항을 꾸미고, 물고기가 그 공간에서 살아가는 모습을 감상하는 데스크톱 웹 게임.
 
-**현재 단계**  [M7 · P-019 통합 검증](tasks/prototype/M7.md)에서 기준 장치의 60분 실측을 기다리고 있다. [정면 장면](qa/captures/p018-1280x720.png)에서 네온테트라 10마리가 돌과 유목 사이를 헤엄치고 수초 84포기가 물결을 따라 흔들린다. [10초 영상](qa/captures/p013-sway.webm)에서 전경과 후경 수초의 움직임을 비교할 수 있다. 수조 내부 폭·깊이·높이는 60×30×36cm, 수위는 33cm다.
+**현재 단계**  [M7 · P-020의 10분 관찰 결과](qa/acceptance.md)에 따라 MVP 진입 판정을 보류했다. 최종 에셋의 감상 검토와 [P-019 기준 장치 60분 실측](qa/performance.md)이 남았다.
+
+[정면 장면](qa/captures/p018-1280x720.png)에서 네온테트라 10마리가 돌과 유목 사이를 헤엄치고 수초 84포기가 물결을 따라 흔들린다. [10초 영상](qa/captures/p013-sway.webm)에서 전경과 후경 수초의 움직임을 비교할 수 있다. 수조 내부 폭·깊이·높이는 60×30×36cm, 수위는 33cm다.
 
 seed 42로 [배치](src/presets/quietForestModels.ts)와 [군집의 초기 위치와 위상](src/application/swimPreview.ts)을 재현한다. [군집 규칙](src/domain/fish/steering.ts)과 [장애물 회피](src/domain/fish/avoidance.ts)는 초당 30회 계산한다. 현재 사용하는 [GLB 6종](qa/assets.md)은 직접 제작한 시제품이다. 로딩에 실패하면 해당 종류만 임시 형상으로 바뀌며 브라우저 콘솔에서 모델 ID와 원인을 확인할 수 있다.
 
