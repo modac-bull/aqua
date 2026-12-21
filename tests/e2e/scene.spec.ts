@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { InstancedMesh, Mesh, Scene } from 'three'
+import { measurePerformance } from './performance'
 
 declare global {
   interface Window {
@@ -56,6 +57,38 @@ async function waitForModels(page: Page) {
 
 async function waitForFish(page: Page, name = 'neon-tetra') {
   await page.waitForFunction(id => window.observedScene?.getObjectByName(id)?.children.length === 2, name)
+}
+
+function readRenderCounts(page: Page) {
+  return page.evaluate(() => new Promise<number[]>(resolve => {
+    const scene = window.observedScene!
+    const previous = scene.onAfterRender
+    scene.onAfterRender = function (...args) {
+      scene.onAfterRender = previous
+      previous.apply(this, args)
+      const { render, memory } = args[0].info
+      resolve([render.calls, render.triangles, memory.textures, memory.geometries])
+    }
+  }))
+}
+
+if (process.env.AQUA_PERF) {
+  test.use({ channel: 'chrome' })
+  test('P-019 장시간 실측', async ({ page, browser }, info) => {
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    expect(info.project.name).toBe('production')
+    const minutes = Number(process.env.AQUA_PERF)
+    expect([5, 60]).toContain(minutes)
+    test.setTimeout((minutes + 3) * 60_000)
+    await page.goto('/')
+    await waitForModels(page)
+    await waitForFish(page)
+    expect((await readPlacements(page)).filter(item => item.model.startsWith('fallback:'))).toEqual([])
+    await expect(page.locator('select')).toHaveValue('Balanced')
+    await expect(page.locator('canvas')).toHaveJSProperty('width', 1920)
+    await expect(page.locator('canvas')).toHaveJSProperty('height', 1080)
+    await measurePerformance(page, browser.version(), minutes, info.outputPath('renders.jsonl'))
+  })
 }
 
 async function freezeWater(page: Page) {
@@ -412,17 +445,52 @@ test('반투명 시험체는 개발 화면에서만 물과 전면 유리 뒤에 
   }
 })
 
-test('두 번 재시작해도 원본 모델과 월드 변환 및 부모가 일치한다', async ({ page }) => {
-  await page.goto('/')
+async function remountAquarium(page: Page) {
+  const released = await page.evaluateHandle(() => {
+    const canvas = document.querySelector('canvas')!
+    const scene = window.observedScene!
+    const resources = new Set<{ addEventListener(type: 'dispose', listener: () => void): void }>()
+    for (const name of ['scenery', 'neon-tetra']) {
+      scene.getObjectByName(name)!.traverse(node => {
+        const mesh = node as InstancedMesh
+        if (!mesh.isMesh) return
+        resources.add(mesh.geometry)
+        for (const material of [mesh.material].flat()) resources.add(material)
+        if (mesh.isInstancedMesh) resources.add(mesh)
+      })
+    }
+    const counts = Array.from(resources, () => 0)
+    Array.from(resources).forEach((item, i) => item.addEventListener('dispose', () => { counts[i]++ }))
+    return { counts, context: canvas.getContext('webgl2')! }
+  })
+  const toggle = page.getByRole('button', { name: '수조 전환' })
+  await toggle.click()
+  await expect(page.locator('canvas')).toHaveCount(0)
+  // 제거된 캔버스의 의도적인 컨텍스트 해제를 기다린다.
+  await expect.poll(() => released.evaluate(state => state.context.isContextLost())).toBe(true)
+  const counts = await released.evaluate(state => state.counts)
+  expect(new Set(counts)).toEqual(new Set([1]))
+  await released.dispose()
+  await toggle.click()
+}
+
+test('두 번 재시작해도 원본 모델과 배치, 렌더 자원 수가 유지된다', async ({ page }, info) => {
+  const dev = info.project.name === 'dev'
+  await page.goto(dev ? '/tests/e2e/scene.html' : '/')
   await waitForModels(page)
+  await waitForFish(page)
   const initial = await readPlacements(page)
+  const counts = await readRenderCounts(page)
   expect(new Set(initial.map(item => item.model))).toEqual(
     new Set(['wood-a', 'rock-a', 'stem-a', 'carpet-a', 'anubias-a']),
   )
   for (let i = 0; i < 2; i++) {
-    await page.reload()
+    if (dev) await remountAquarium(page)
+    else await page.reload()
     await waitForModels(page)
+    await waitForFish(page)
     expect(await readPlacements(page)).toEqual(initial)
+    expect(await readRenderCounts(page)).toEqual(counts)
   }
 })
 
@@ -531,8 +599,11 @@ test('품질 전환 시 같은 수조에서 실픽셀과 렌더 상한만 바뀐
     return [scene.uuid, ...['front-glass', 'terrain', 'wood-a', 'neon-tetra'].map(name => scene.getObjectByName(name)!.uuid)]
   })
   const original = await ids()
-  for (const [name, scale, fps] of [['Ambient', 0.75, 20], ['High', 1.25, 60], ['Balanced', 1, 30]] as const) {
-    await quality.selectOption(name)
+  const presets = [['Balanced', 1, 30], ['Ambient', 0.75, 20], ['High', 1.25, 60]] as const
+  let initialMemory: number[] | undefined
+  for (let i = 0; i <= 10; i++) {
+    const [name, scale, fps] = presets[i % presets.length]
+    if (i > 0) await quality.selectOption(name)
     await expect(canvas).toHaveJSProperty('width', 640 * scale)
     await expect(canvas).toHaveJSProperty('height', 360 * scale)
     await expect(canvas).toHaveCSS('width', '640px')
@@ -540,14 +611,19 @@ test('품질 전환 시 같은 수조에서 실픽셀과 렌더 상한만 바뀐
     expect(await ids()).toEqual(original)
 
     // 크기 변경 렌더가 끝난 뒤 60Hz 입력 200ms에 실제로 그린 횟수를 센다.
-    const renders = await page.evaluate(async () => {
+    const { renders, memory } = await page.evaluate(async () => {
       const frame = () => new Promise(requestAnimationFrame)
       await frame()
       await frame()
       const scene = window.observedScene!
       const previous = scene.onAfterRender
-      let count = 0
-      scene.onAfterRender = () => { count++ }
+      let renders = 0
+      const memory: number[] = []
+      scene.onAfterRender = renderer => {
+        renders++
+        memory[0] = renderer.info.memory.textures
+        memory[1] = renderer.info.memory.geometries
+      }
       for (let i = 0; i < 12; i++) {
         window.waterTimeMs += 1000 / 60
         await frame()
@@ -555,9 +631,11 @@ test('품질 전환 시 같은 수조에서 실픽셀과 렌더 상한만 바뀐
       await frame()
       await frame()
       scene.onAfterRender = previous
-      return count
+      return { renders, memory }
     })
     expect(renders).toBe(fps / 5)
+    initialMemory ??= memory
+    expect(memory).toEqual(initialMemory)
   }
 })
 
@@ -636,16 +714,7 @@ test('개발용 계측이 실제 렌더와 일치하고 숨김 구간을 따로 
   }
   await waitForModels(page)
   await waitForFish(page)
-  const counts = await page.evaluate(() => new Promise<number[]>(resolve => {
-    const scene = window.observedScene!
-    const previous = scene.onAfterRender
-    scene.onAfterRender = function (...args) {
-      scene.onAfterRender = previous
-      previous.apply(this, args)
-      const { render, memory } = args[0].info
-      resolve([render.calls, render.triangles, memory.textures, memory.geometries])
-    }
-  }))
+  const counts = await readRenderCounts(page)
   expect(counts.every(n => n > 0)).toBe(true)
   await expect(panel.locator('h2').first()).toHaveText(/최근 \d+\.\d초/)
   await expect(panel.locator('dl').last().locator('dd')).toHaveText(

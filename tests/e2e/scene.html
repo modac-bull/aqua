@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <link rel="icon" href="data:,">
+    <title>수조 재마운트 검사</title>
+  </head>
+  <body>
+    <main></main>
+    <button id="toggle" style="position:absolute;top:0">수조 전환</button>
+    <script type="module">
+      import { createElement, StrictMode } from 'react'
+      import { createRoot } from 'react-dom/client'
+      import { Aquarium } from '../../src/app/Aquarium'
+
+      const root = createRoot(document.querySelector('main'))
+      const tank = createElement(StrictMode, null, createElement(Aquarium))
+      document.querySelector('#toggle').onclick = () => root.render(document.querySelector('canvas') ? null : tank)
+      root.render(tank)
+    </script>
+  </body>
+</html>

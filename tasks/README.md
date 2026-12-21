@@ -1,6 +1,12 @@
 # 작업 진행표
 
-**M6 · P-018 전체 화면 완료**. 다음 작업은 [M7 · P-019 통합 검증](prototype/M7.md)이며 아직 시작하지 않았다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+**M7 · P-019 통합 검증 — 검증 대기**. [기준 장치 실측](../qa/performance.md)을 마친 뒤 [P-020 진입 판단](prototype/M7.md)으로 넘어간다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+
+### P-019 검증 기록 · 2026-12-21
+
+- [시제품 GLB 6종](../qa/assets.md)으로 [탭 복귀·품질 10회 전환·장면 재마운트](../tests/e2e/scene.spec.ts)를 검사했다. 실제 Chrome 탭 3회 왕복 중 숨김 렌더는 0회였다. 개발 화면에서 두 번 재마운트해 모델 자원별 1회 해제와 이전 컨텍스트 정리를 확인했다.
+- [예비 측정](../qa/performance.md)에서 M3 Pro 18GB, 프로덕션 Balanced, 1920×1080, 2분 예열 후 5분 시점의 직전 60초는 1,800회 렌더, 평균 30 FPS, p95 34.8ms였다. [측정 절차](../README.md)와 [관측점별 기록 코드](../tests/e2e/performance.ts)를 추가했다.
+- `npm run typecheck`, `npm run lint`, `npm run test`(87건), `npm run build`, `npm run test:e2e`(36건) 통과. 기존 Vite 번들 크기 경고가 남았다. 연결된 M4 16GB가 없어 5·15·30·60분 실측이 남았다. P-020은 시작하지 않았다.
 
 ### P-018 검증 기록 · 2026-12-18
 
@@ -22,7 +28,7 @@
 
 ### P-015 검증 기록 · 2026-12-18
 
-- [화면 품질 메뉴](../qa/captures/p015-1280x720.png)에서 Ambient·Balanced·High를 전환한다. [프리셋](../src/app/main.tsx)은 CSS 크기의 0.75·1·1.25배를 적용하며 기본값은 Balanced다. [렌더 시계](../src/scene/water/clock.ts)의 상한을 20·30·60 FPS로 바꿔도 수조와 유영 시간을 유지한다.
+- [화면 품질 메뉴](../qa/captures/p015-1280x720.png)에서 Ambient·Balanced·High를 전환한다. [프리셋](../src/app/Aquarium.tsx)은 CSS 크기의 0.75·1·1.25배를 적용하며 기본값은 Balanced다. [렌더 시계](../src/scene/water/clock.ts)의 상한을 20·30·60 FPS로 바꿔도 수조와 유영 시간을 유지한다.
 - [프로덕션 실측](../qa/performance.md)에서 CSS 1920×1080, 기기 DPR 2, 각 10초 동안 1440×810에서 200회, 1920×1080에서 300회, 2400×1350에서 566회 렌더했다. 전환 전후 수조·어군 객체와 자원 수가 유지됐다. High 평균은 56.6 FPS로 목표 60 FPS에 미달했다.
 - `npm run typecheck`, `npm run lint`, `npm run test`(80건), `npm run build`, `npm run test:e2e`(30건) 통과. 기존 Vite 번들 크기 경고가 남았다. Safari 실기기와 기준 장치 60분 성능은 미검증이다.
 
@@ -138,7 +144,7 @@
 | [P-016](prototype/M6.md) | 프레임과 탭 수명 | 완료 | [예약 취소](../src/scene/water/clock.test.ts)·[유영 자세 유지](../src/app/swim.test.ts)·[오디오 복귀](../tests/e2e/audio.spec.ts) 검사 통과. [반복 전환 실측](../qa/performance.md). 다음 P-017 |
 | [P-017](prototype/M6.md) | 계측 | 완료 | [표본 경계·p95 검사](../src/scene/renderWindow.test.ts), [실제 렌더·패널 제거 검사](../tests/e2e/scene.spec.ts) 통과. [활성·숨김 분리 실측](../qa/performance.md). 다음 P-018 |
 | [P-018](prototype/M6.md) | 전체 화면 | 완료 | [자동 숨김·키보드와 포인터 복귀·Esc 종료·거부 후 재시도 검사](../tests/e2e/scene.spec.ts) 통과. [고정 구도와 자원 수 비교](../qa/performance.md). 다음 P-019 |
-| [P-019](prototype/M7.md) | 통합 검증 | 대기 | — |
+| [P-019](prototype/M7.md) | 통합 검증 | 검증 대기 | [탭 복귀·자원 해제와 M3 Pro 예비 측정](../qa/performance.md) 확인. M4 16GB에서 60분 실측 후 다음 P-020 |
 | [P-020](prototype/M7.md) | 진입 판단 | 대기 | — |
 
 ## MVP · 35건

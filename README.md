@@ -2,7 +2,7 @@
 
 실사형 담수 어항을 꾸미고, 물고기가 그 공간에서 살아가는 모습을 감상하는 데스크톱 웹 게임.
 
-**현재 단계**  [M6 · P-018 전체 화면](tasks/prototype/M6.md)을 완료했다. [정면 장면](qa/captures/p018-1280x720.png)에서 네온테트라 10마리가 돌과 유목 사이를 헤엄치고 수초 84포기가 물결을 따라 흔들린다. [10초 영상](qa/captures/p013-sway.webm)에서 전경과 후경 수초의 움직임을 비교할 수 있다. 수조 내부 폭·깊이·높이는 60×30×36cm, 수위는 33cm다. 다음 작업은 [M7 · P-019 통합 검증](tasks/prototype/M7.md)이다.
+**현재 단계**  [M7 · P-019 통합 검증](tasks/prototype/M7.md)에서 기준 장치의 60분 실측을 기다리고 있다. [정면 장면](qa/captures/p018-1280x720.png)에서 네온테트라 10마리가 돌과 유목 사이를 헤엄치고 수초 84포기가 물결을 따라 흔들린다. [10초 영상](qa/captures/p013-sway.webm)에서 전경과 후경 수초의 움직임을 비교할 수 있다. 수조 내부 폭·깊이·높이는 60×30×36cm, 수위는 33cm다.
 
 seed 42로 [배치](src/presets/quietForestModels.ts)와 [군집의 초기 위치와 위상](src/application/swimPreview.ts)을 재현한다. [군집 규칙](src/domain/fish/steering.ts)과 [장애물 회피](src/domain/fish/avoidance.ts)는 초당 30회 계산한다. 현재 사용하는 [GLB 6종](qa/assets.md)은 직접 제작한 시제품이다. 로딩에 실패하면 해당 종류만 임시 형상으로 바뀌며 브라우저 콘솔에서 모델 ID와 원인을 확인할 수 있다.
 
@@ -43,6 +43,14 @@ npm run test:e2e
 ```
 
 `npm run test:e2e`는 프로덕션 빌드를 다시 생성하고 개발 서버(5173)와 미리보기 서버(4174)에서 Chromium으로 검사한다. 로컬에서 실행 중인 개발 서버는 재사용한다. `test-results/` 아래 환경별 폴더에 투명도 검사(`p007-*.png`), 잔물결·카스틱 비교(`p008-*.png`), 거리 감쇠·기포 비교(`p009-*.png`), 16대9·4대3·세로 창과 유영·수초 비교(`p013-*.png`) 캡처를 저장한다. 빌드 결과를 직접 보려면 `npm run preview`를 실행한다.
+
+P-019 장시간 측정은 Chrome이 설치된 M4 16GB에서 별도로 실행한다.
+
+```sh
+AQUA_PERF=60 npm run test:e2e -- --project=production --workers=1 -g 'P-019 장시간 실측'
+```
+
+프로덕션 빌드의 Balanced 장면을 1920×1080으로 열고 2분간 예열한다. 5·15·30·60분마다 직전 60초의 렌더 결과를 콘솔과 `test-results/` 하위의 `renders.jsonl`에 기록한다. 다음 브라우저 검사에서 결과 폴더가 초기화되므로 기기·전원 정보, CPU·메모리, 에너지 영향과 발열 관찰을 함께 [측정표](qa/performance.md)에 옮긴다. `AQUA_PERF=5`는 첫 관측점까지만 실행하는 예비 검사다.
 
 Vite와 React 플러그인은 개발 서버와 빌드를, React와 React DOM은 화면과 오류 안내를 담당한다. Three.js와 React Three Fiber는 3D 출력에, Drei는 수조의 그라데이션, 정면 투시, 배경과 받침대에 사용한다. TypeScript와 타입 선언은 정적 검사에, ESLint와 TypeScript·React Hooks 규칙은 코드 검사에 사용한다. Vitest는 수조 경계, 장면 맞춤 계산과 지형 높이를, Playwright는 브라우저 출력을 검증한다.
 
