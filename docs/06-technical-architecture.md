@@ -39,7 +39,7 @@
 
 ### 저장 문서 SaveV1
 
-묶음의 `contracts/save-v1.schema.json`은 JSON Schema 2020-12 기준이다. `contracts/fixtures/quiet-forest.v1.json`은 계약 검사용 소형 예제다. 실제 GLB의 크기·충돌체·부착면은 에셋 통합 때 확인한다. 스키마에서 TS 타입을 생성하고 CI에서 재생성 차이를 검사한다. 실행 시점에는 동일 스키마로 외부 입력을 검증한다. 아래 코드는 코드 생성 이후를 가정한 경계 예시다.
+저장소의 `src/contracts/save-v1.schema.json`은 JSON Schema 2020-12 기준이다. `tests/fixtures/quiet-forest.v1.json`은 계약 검사용 소형 예제다. 실제 GLB의 크기·충돌체·부착면은 에셋 통합 때 확인한다. 스키마에서 TS 타입을 생성하고 CI에서 재생성 차이를 검사한다. 실행 시점에는 동일 스키마로 외부 입력을 검증한다. 아래 코드는 코드 생성 이후를 가정한 경계 예시다.
 
 ```ts
 import type { SaveV1 } from './generated/save-v1'
@@ -249,7 +249,7 @@ tests/             fixtures/, integration/, e2e/
 public/assets/     models/, textures/, audio/
 ```
 
-묶음 안의 contracts는 배포용 배치다. 저장소에서는 스키마를 src/contracts로, 테스트 예제를 tests/fixtures로 옮긴다. 실제 Quiet Forest 렌더링용 프리셋은 별도 제작한다.
+배포용 묶음의 `contracts`에 있던 스키마는 `src/contracts`로, 테스트 예제는 `tests/fixtures`로 옮겼다. 실제 Quiet Forest 렌더링용 프리셋은 별도 제작한다.
 
 | 모듈 | 허용하는 내부 의존성 |
 |---|---|

@@ -1,11 +1,18 @@
 # 작업 진행표
 
-**E01-01 어항 생성 완료.** 다음 독립 작업은 [E01-02 저장 데이터 계약](mvp/E01.md)이다. M4 16GB 확보 시 P-019 실측을 재개한다. [P-020의 MVP 진입 판정](../qa/acceptance.md)은 보류 상태다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+**E01-02 저장 데이터 계약 완료.** 다음 독립 작업은 [E01-03 프리셋](mvp/E01.md)이다. M4 16GB 확보 시 P-019 실측을 재개한다. [P-020의 MVP 진입 판정](../qa/acceptance.md)은 보류 상태다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+
+### E01-02 검증 기록 · 2026-12-21
+
+- [스키마와 두 예제](../contracts/README.md)의 내용을 보존하고 지정 경로로 옮겼다. [생성 타입](../src/contracts/generated/save-v1.ts)과 [실행 시 구조 검사](../src/contracts/save.ts)는 같은 스키마를 사용한다. 별도 설치 환경에서 스키마만 바꾸면 `npm run typecheck`가 실패하고, 원본 복원 후 `npm run generate:save`로 동일한 타입이 생성됨을 확인했다.
+- [계약 테스트](../src/application/validateSave.test.ts)에서 정상 예제의 물고기 10마리와 저장값을 보존했다. [거부 예제](../tests/fixtures/rejection-cases.json)는 한 건씩 복제한 입력에서 구조 오류 4건과 [도메인 오류](../src/domain/tank/validate.ts) 6건으로 구분했고, 실패한 입력도 변하지 않았다. 최대 격자 129×129의 마지막 점과 배열 상한도 검사했다.
+- `npm run typecheck`, `npm run lint`, `npm run test`(147건), `npm run build`, `npm run test:e2e`(36건) 통과. 별도 프로덕션 번들로 Chrome 159에서 계약 예제 11건과 빈 어항 수위 1,107건을 확인했다. 기존 번들 크기와 R3F의 `THREE.Clock` 경고가 남았다.
+- [CI](../.github/workflows/save-contract.yml) 명령은 로컬에서 검증했다. 원격 실행, [실제 에셋 카탈로그](mvp/E03.md)와 [저장·복원](mvp/E06.md) 통합은 미검증이다.
 
 ### E01-01 검증 기록 · 2026-12-21
 
 - [빈 어항 생성](../src/domain/tank/emptyTank.ts)은 이름의 앞뒤 공백을 제거하고 1~60자를 허용한다. 입력한 ID·seed·수위를 사용하고, 매번 높이 0mm의 2×2 모래 지형과 빈 자연물·수초·어류 목록을 만든다. 경계와 물 용량은 저장 데이터에서 분리했다.
-- [세 규격](../src/domain/tank/dimensions.ts)의 정수 수위 전 범위(nano30 1~299mm, standard60 1~359mm, wide90 1~449mm)를 검사했다. 1,107건 모두 [SaveV1](../contracts/save-v1.schema.json) 검증을 통과했고 물 용량은 별도로 계산한 양의 값과 일치했다. [단위 테스트](../src/domain/tank/emptyTank.test.ts)로 공백 이름과 잘못된 수위 거부를 확인했다.
+- [세 규격](../src/domain/tank/dimensions.ts)의 정수 수위 전 범위(nano30 1~299mm, standard60 1~359mm, wide90 1~449mm)를 검사했다. 1,107건 모두 [SaveV1](../src/contracts/save-v1.schema.json) 검증을 통과했고 물 용량은 별도로 계산한 양의 값과 일치했다. [단위 테스트](../src/domain/tank/emptyTank.test.ts)로 공백 이름과 잘못된 수위 거부를 확인했다.
 - `npm run typecheck`, `npm run lint`, `npm run test`(112건), `npm run build`, `npm run test:e2e`(36건) 통과. 고요한 숲의 1280×720 캡처가 [기준 이미지](../qa/captures/p018-fullscreen.png)와 일치했다. 기존 Vite 번들 크기 경고가 남았다. 프리셋과 빈 어항의 [세션 통합 검사](../qa/acceptance.md)는 E01-03에서 진행한다.
 
 ### P-020 검증 기록 · 2026-12-21
@@ -165,7 +172,7 @@
 | 작업 | 목표 | 상태 | 근거와 다음 작업 |
 |---|---|---|---|
 | [E01-01](mvp/E01.md) | 어항 생성 | 완료 | [공백 이름·잘못된 수위 거부](../src/domain/tank/emptyTank.test.ts) 및 세 규격의 유효 수위 1,107건에서 양의 물 용량 확인. 다음 E01-02 |
-| [E01-02](mvp/E01.md) | 저장 데이터 계약 | 대기 | — |
+| [E01-02](mvp/E01.md) | 저장 데이터 계약 | 완료 | [SaveV1 구조와 참조 검사](../src/application/validateSave.test.ts)에서 정상 1건 통과, 구조 4건·도메인 6건을 지정 단계에서 거부. 다음 E01-03 |
 | [E01-03](mvp/E01.md) | 프리셋 | 대기 | — |
 | [E02-01](mvp/E02.md) | 편집 진입 | 대기 | — |
 | [E02-02](mvp/E02.md) | 오브젝트 변환 | 대기 | — |

@@ -1,13 +1,7 @@
-import { tankBounds, tankSizes, type TankPreset } from './dimensions'
-import type { TerrainGrid } from './terrain'
+import type { Tank } from '../../contracts/generated/save-v1'
+import { tankBounds, tankSizes } from './dimensions'
 
-type EmptyTankInput = {
-  id: string
-  name: string
-  preset: TankPreset
-  waterHeightMm: number
-  seed: number
-}
+type EmptyTankInput = Pick<Tank, 'id' | 'name' | 'preset' | 'waterHeightMm' | 'seed'>
 
 export function createEmptyTank({ id, name, preset, waterHeightMm, seed }: EmptyTankInput) {
   if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) {
@@ -27,16 +21,16 @@ export function createEmptyTank({ id, name, preset, waterHeightMm, seed }: Empty
 
   const size = tankSizes[preset]
   const bounds = tankBounds({ ...size, waterHeight: waterHeightMm / 1000 })
-  const terrain: TerrainGrid = {
-    cols: 2, rows: 2,
-    heightMm: [0, 0, 0, 0],
-    substrate: ['sand', 'sand', 'sand', 'sand'],
+  const tank: Tank = {
+    id, name: trimmed, preset, waterHeightMm, seed,
+    terrain: {
+      cols: 2, rows: 2,
+      heightMm: [0, 0, 0, 0],
+      substrate: ['sand', 'sand', 'sand', 'sand'],
+    },
+    hardscape: [], plants: [], fish: [],
   }
   // 빈 어항은 바닥과 자연물의 부피가 0이므로 바닥 면적(m²) × 수위(mm)가 곧 물 용량(L)이다.
   const waterVolumeL = size.width * size.depth * waterHeightMm
-  return {
-    tank: { id, name: trimmed, preset, waterHeightMm, seed, terrain, hardscape: [], plants: [], fish: [] },
-    bounds,
-    waterVolumeL,
-  } as const
+  return { tank, bounds, waterVolumeL } as const
 }

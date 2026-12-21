@@ -2,7 +2,7 @@
 
 실사형 담수 어항을 꾸미고, 물고기가 그 공간에서 살아가는 모습을 감상하는 데스크톱 웹 게임.
 
-**현재 단계**  [M7 · P-020의 10분 관찰 결과](qa/acceptance.md)에 따라 MVP 진입 판정을 보류했다. 최종 에셋의 감상 검토와 [P-019 기준 장치 60분 실측](qa/performance.md)이 남았다. 이와 독립적으로 [E01-01 빈 어항 생성 규칙](src/domain/tank/emptyTank.ts)을 구현했다. 다음 작업은 [E01-02 저장 데이터 계약](tasks/mvp/E01.md)이다.
+**현재 단계**  [M7 · P-020의 10분 관찰 결과](qa/acceptance.md)에 따라 MVP 진입 판정을 보류했다. 최종 에셋의 감상 검토와 [P-019 기준 장치 60분 실측](qa/performance.md)이 남았다. 이와 독립적으로 [빈 어항 생성](src/domain/tank/emptyTank.ts)과 [SaveV1 검증](contracts/README.md)을 구현했다. 다음 작업은 [E01-03 프리셋](tasks/mvp/E01.md)이다.
 
 [정면 장면](qa/captures/p018-1280x720.png)에서 네온테트라 10마리가 돌과 유목 사이를 헤엄치고 수초 84포기가 물결을 따라 흔들린다. [10초 영상](qa/captures/p013-sway.webm)에서 전경과 후경 수초의 움직임을 비교할 수 있다. 수조 내부 폭·깊이·높이는 60×30×36cm, 수위는 33cm다.
 
@@ -43,6 +43,8 @@ npm run test
 npm run build
 npm run test:e2e
 ```
+
+[저장 스키마](src/contracts/save-v1.schema.json)를 바꾸면 `npm run generate:save`로 TypeScript 타입을 갱신한다. 개발 도구인 json-schema-to-typescript가 타입을 생성하고, Ajv가 실행 시 같은 스키마로 입력을 검사한다. `npm run typecheck`는 생성 타입의 불일치도 감지한다.
 
 `npm run test:e2e`는 프로덕션 빌드를 다시 생성하고 개발 서버(5173)와 미리보기 서버(4174)에서 Chromium으로 검사한다. 로컬에서 실행 중인 개발 서버는 재사용한다. `test-results/` 아래 환경별 폴더에 투명도 검사(`p007-*.png`), 잔물결·카스틱 비교(`p008-*.png`), 거리 감쇠·기포 비교(`p009-*.png`), 16대9·4대3·세로 창과 유영·수초 비교(`p013-*.png`) 캡처를 저장한다. 빌드 결과를 직접 보려면 `npm run preview`를 실행한다.
 
