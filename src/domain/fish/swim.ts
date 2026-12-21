@@ -1,9 +1,29 @@
+import type { Motion } from './steering'
+
 export type SwimPose = {
   yaw: number
   pitch: number
   phase: number
   amplitude: number
   bend: number
+}
+
+function headingDelta(yaw: number, vx: number, vz: number) {
+  const diff = Math.atan2(-vz, vx) - yaw
+  return Math.atan2(Math.sin(diff), Math.cos(diff))
+}
+
+// 급선회 중 몸이 돌아서기 전에 꼬리 쪽으로 가속하지 않도록 한다.
+export function limitSlip(previous: Motion & SwimPose, next: Motion) {
+  // 모서리에서 거의 멈췄을 때는 어느 방향으로든 출발할 수 있어야 한다.
+  if (Math.hypot(previous.vx, previous.vz) <= 0.001) return
+  const delta = headingDelta(previous.yaw, next.vx, next.vz)
+  const limit = Math.PI / 4
+  if (Math.abs(delta) <= limit) return
+  const yaw = previous.yaw + Math.sign(delta) * limit
+  const speed = Math.hypot(next.vx, next.vz)
+  next.vx = Math.cos(yaw) * speed
+  next.vz = -Math.sin(yaw) * speed
 }
 
 // +X가 머리 방향이다. 속도는 m/s, 각도는 rad, 꼬리 변위는 m로 계산한다.
@@ -15,8 +35,7 @@ export function advancePose(pose: SwimPose, vx: number, vy: number, vz: number, 
   const turnLimit = 3 * seconds
   let turn = 0
   if (horizontal > 0.0001) {
-    const diff = Math.atan2(-vz, vx) - pose.yaw
-    const shortest = Math.atan2(Math.sin(diff), Math.cos(diff))
+    const shortest = headingDelta(pose.yaw, vx, vz)
     turn = Math.max(-turnLimit, Math.min(turnLimit, shortest))
     pose.yaw += turn
   }

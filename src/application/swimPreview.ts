@@ -1,7 +1,7 @@
 import type { Fish } from '../contracts/generated/save-v1'
 import { createFishMover, swimHz as hz, type Sphere } from '../domain/fish/avoidance'
-import { explore, flock } from '../domain/fish/steering'
-import { advancePose } from '../domain/fish/swim'
+import { explore, flock, schoolPhase } from '../domain/fish/steering'
+import { advancePose, limitSlip } from '../domain/fish/swim'
 import type { Terrain } from '../domain/tank/terrain'
 
 const maxAcceleration = 0.24
@@ -29,17 +29,19 @@ export function createSwimPreview(seed: number, terrain: Terrain, obstacles: rea
     // 모든 개체가 같은 틱의 이웃을 보도록 먼저 버퍼를 복사한다.
     for (const item of fish) Object.assign(item.previous, item.current)
     const time = tick / hz
+    const school = schoolPhase(time, seed)
     for (let i = 0; i < fish.length; i++) {
       const { previous: p, current: c, phase } = fish[i]
-      const ax = flock(snapshot, i, 'x') + explore(p, 'x', time, phase)
-      const ay = flock(snapshot, i, 'y') + explore(p, 'y', time, phase)
-      const az = flock(snapshot, i, 'z') + explore(p, 'z', time, phase)
+      const ax = flock(snapshot, i, 'x') + explore(p, 'x', time, phase, school)
+      const ay = flock(snapshot, i, 'y') + explore(p, 'y', time, phase, school)
+      const az = flock(snapshot, i, 'z') + explore(p, 'z', time, phase, school)
       const dt = maxAcceleration / Math.max(maxAcceleration, Math.hypot(ax, ay, az)) / hz
       c.vx = p.vx + ax * dt
       c.vz = p.vz + az * dt
       // 수평으로 감속해 돌아설 때 수직으로 곤두서지 않도록 한다.
       const rise = 0.45 * Math.hypot(c.vx, c.vz)
       c.vy = Math.max(-rise, Math.min(rise, p.vy + ay * dt))
+      limitSlip(p, c)
       move(c, 1 / hz)
       advancePose(c, c.vx, c.vy, c.vz, 1 / hz)
     }

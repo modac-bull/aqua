@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="490" viewBox="0 0 1120 490" role="img" aria-labelledby="title desc" xml:lang="ko">
+<title id="title">어군이 수조 중앙을 다시 지나는 시간</title>
+<desc id="desc">10분간 어군이 오른쪽으로 53회 통과했다. 변경 전에는 간격이 10.58~12.46초였고 변경 후에는 4.77~19.53초였다. 52개 간격 중 41개가 이전 범위를 벗어났다.</desc>
+<rect width="1120" height="490" fill="#102021"/>
+<g font-family="system-ui, sans-serif">
+<text x="36" y="49" font-size="27" fill="#f2f9f7" font-weight="650">어군이 수조 중앙을 다시 지나는 시간</text>
+<text x="36" y="81" font-size="16" fill="#bed3cf" >열 마리의 중심이 왼쪽에서 오른쪽으로 이동하며 중앙을 통과한 시각을 기준으로 계산</text>
+<rect x="684" y="30" width="19" height="13" rx="2" fill="#725a39" stroke="#f7c782"/>
+<text x="719" y="43" font-size="16" fill="#f3d6b1" >변경 전 범위</text>
+<text x="1076" y="43" font-size="18" fill="#ffdfa8" font-weight="650" text-anchor="end">10.58~12.46초</text>
+<circle cx="693" cy="75" r="5" fill="#78e1c6"/>
+<text x="719" y="81" font-size="16" fill="#c8f2e7" >변경 후 간격</text>
+<text x="1076" y="81" font-size="18" fill="#8ef2d8" font-weight="650" text-anchor="end">4.77~19.53초</text>
+<path fill="none" d="M78 131V376" stroke="#243d3d" />
+<text x="78" y="404" font-size="15" fill="#b6ccc9" text-anchor="middle">0분</text>
+<path fill="none" d="M177.6 131V376" stroke="#243d3d" />
+<text x="177.6" y="404" font-size="15" fill="#b6ccc9" text-anchor="middle">1분</text>
+<path fill="none" d="M277.2 131V376" stroke="#243d3d" />
+<text x="277.2" y="404" font-size="15" fill="#b6ccc9" text-anchor="middle">2분</text>
+<path fill="none" d="M376.8 131V376" stroke="#243d3d" />
+<text x="376.8" y="404" font-size="15" fill="#b6ccc9" text-anchor="middle">3분</text>
+<path fill="none" d="M476.4 131V376" stroke="#243d3d" />
+<text x="476.4" y="404" font-size="15" fill="#b6ccc9" text-anchor="middle">4분</text>
+<path fill="none" d="M576 131V376" stroke="#243d3d" />
+<text x="576" y="404" font-size="15" fill="#b6ccc9" text-anchor="middle">5분</text>
+<path fill="none" d="M675.6 131V376" stroke="#243d3d" />
+<text x="675.6" y="404" font-size="15" fill="#b6ccc9" text-anchor="middle">6분</text>
+<path fill="none" d="M775.2 131V376" stroke="#243d3d" />
+<text x="775.2" y="404" font-size="15" fill="#b6ccc9" text-anchor="middle">7분</text>
+<path fill="none" d="M874.8 131V376" stroke="#243d3d" />
+<text x="874.8" y="404" font-size="15" fill="#b6ccc9" text-anchor="middle">8분</text>
+<path fill="none" d="M974.4 131V376" stroke="#243d3d" />
+<text x="974.4" y="404" font-size="15" fill="#b6ccc9" text-anchor="middle">9분</text>
+<path fill="none" d="M1074 131V376" stroke="#243d3d" />
+<text x="1074" y="404" font-size="15" fill="#b6ccc9" text-anchor="middle">10분</text>
+<path fill="none" d="M78 376H1074" stroke="#4c6563" />
+<text x="62" y="381" font-size="15" fill="#b6ccc9" text-anchor="end">0초</text>
+<path fill="none" d="M78 319H1074" stroke="#315151" />
+<text x="62" y="324" font-size="15" fill="#b6ccc9" text-anchor="end">5초</text>
+<path fill="none" d="M78 262H1074" stroke="#315151" />
+<text x="62" y="267" font-size="15" fill="#b6ccc9" text-anchor="end">10초</text>
+<path fill="none" d="M78 205H1074" stroke="#315151" />
+<text x="62" y="210" font-size="15" fill="#b6ccc9" text-anchor="end">15초</text>
+<path fill="none" d="M78 148H1074" stroke="#315151" />
+<text x="62" y="153" font-size="15" fill="#b6ccc9" text-anchor="end">20초</text>
+<rect x="78" y="234" width="996" height="21.4" fill="#725a39" opacity="0.76"/>
+<path fill="none" d="M78 234H1074" stroke="#f7c782" stroke-dasharray="4 5" stroke-opacity=".8"/>
+<path fill="none" d="M78 255.4H1074" stroke="#f7c782" stroke-dasharray="4 5" stroke-opacity=".8"/>
+<polyline fill="none" stroke="#78e1c6" stroke-width="2" stroke-linejoin="round" points="110.1,271.4 123.1,287.3 134.5,297.5 142.4,321.6 162.7,236.5 181.8,244.7 197.3,269.9 229.7,153.3 243.5,281.2 258.6,272.4 278.9,236.9 302.3,214.8 315,289 337.5,221.6 359.9,222.3 369.8,307.5 387.5,254.5 411.7,210 430.9,244.4 446.7,267.1 471,209.4 483.7,288.9 501,257 523.7,220.3 533.4,309.2 555.1,226.7 576.1,232.3 597.5,228.6 618.2,234.4 631.5,284.5 644.3,287.8 668.5,210.1 692,214.2 707,273.4 728.7,226.8 759.1,167.5 781.7,220.7 797,270.9 821.6,207.2 842,235.9 853.2,299 875.6,222.2 888.6,286.3 907.6,245.7 926.7,245 948.3,227.3 968,241.3 983.7,267.8 998.7,272.8 1025.4,193 1044.5,244.6 1065.7,230.7"/>
+<circle cx="110.1" cy="271.4" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>19.4초 시점 · 간격 9.17초</title></circle>
+<circle cx="123.1" cy="287.3" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>27.1초 시점 · 간격 7.78초</title></circle>
+<circle cx="134.5" cy="297.5" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>34.0초 시점 · 간격 6.89초</title></circle>
+<circle cx="142.4" cy="321.6" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>38.8초 시점 · 간격 4.77초</title></circle>
+<circle cx="162.7" cy="236.5" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>51.0초 시점 · 간격 12.24초</title></circle>
+<circle cx="181.8" cy="244.7" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>62.6초 시점 · 간격 11.52초</title></circle>
+<circle cx="197.3" cy="269.9" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>71.9초 시점 · 간격 9.31초</title></circle>
+<circle cx="229.7" cy="153.3" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>91.4초 시점 · 간격 19.53초</title></circle>
+<circle cx="243.5" cy="281.2" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>99.7초 시점 · 간격 8.32초</title></circle>
+<circle cx="258.6" cy="272.4" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>108.8초 시점 · 간격 9.09초</title></circle>
+<circle cx="278.9" cy="236.9" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>121.0초 시점 · 간격 12.20초</title></circle>
+<circle cx="302.3" cy="214.8" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>135.1초 시점 · 간격 14.14초</title></circle>
+<circle cx="315" cy="289" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>142.8초 시점 · 간격 7.63초</title></circle>
+<circle cx="337.5" cy="221.6" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>156.3초 시점 · 간격 13.54초</title></circle>
+<circle cx="359.9" cy="222.3" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>169.8초 시점 · 간격 13.48초</title></circle>
+<circle cx="369.8" cy="307.5" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>175.8초 시점 · 간격 6.00초</title></circle>
+<circle cx="387.5" cy="254.5" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>186.5초 시점 · 간격 10.66초</title></circle>
+<circle cx="411.7" cy="210" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>201.0초 시점 · 간격 14.56초</title></circle>
+<circle cx="430.9" cy="244.4" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>212.6초 시점 · 간격 11.54초</title></circle>
+<circle cx="446.7" cy="267.1" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>222.1초 시점 · 간격 9.55초</title></circle>
+<circle cx="471" cy="209.4" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>236.7초 시점 · 간격 14.61초</title></circle>
+<circle cx="483.7" cy="288.9" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>244.4초 시점 · 간격 7.64초</title></circle>
+<circle cx="501" cy="257" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>254.8초 시점 · 간격 10.44초</title></circle>
+<circle cx="523.7" cy="220.3" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>268.5초 시점 · 간격 13.66초</title></circle>
+<circle cx="533.4" cy="309.2" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>274.3초 시점 · 간격 5.86초</title></circle>
+<circle cx="555.1" cy="226.7" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>287.4초 시점 · 간격 13.09초</title></circle>
+<circle cx="576.1" cy="232.3" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>300.0초 시점 · 간격 12.61초</title></circle>
+<circle cx="597.5" cy="228.6" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>313.0초 시점 · 간격 12.93초</title></circle>
+<circle cx="618.2" cy="234.4" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>325.4초 시점 · 간격 12.42초</title></circle>
+<circle cx="631.5" cy="284.5" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>333.4초 시점 · 간격 8.03초</title></circle>
+<circle cx="644.3" cy="287.8" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>341.2초 시점 · 간격 7.74초</title></circle>
+<circle cx="668.5" cy="210.1" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>355.7초 시점 · 간격 14.55초</title></circle>
+<circle cx="692" cy="214.2" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>369.9초 시점 · 간격 14.19초</title></circle>
+<circle cx="707" cy="273.4" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>378.9초 시점 · 간격 9.00초</title></circle>
+<circle cx="728.7" cy="226.8" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>392.0초 시점 · 간격 13.09초</title></circle>
+<circle cx="759.1" cy="167.5" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>410.3초 시점 · 간격 18.29초</title></circle>
+<circle cx="781.7" cy="220.7" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>423.9초 시점 · 간격 13.62초</title></circle>
+<circle cx="797" cy="270.9" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>433.1초 시점 · 간격 9.22초</title></circle>
+<circle cx="821.6" cy="207.2" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>447.9초 시점 · 간격 14.81초</title></circle>
+<circle cx="842" cy="235.9" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>460.2초 시점 · 간격 12.29초</title></circle>
+<circle cx="853.2" cy="299" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>467.0초 시점 · 간격 6.76초</title></circle>
+<circle cx="875.6" cy="222.2" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>480.5초 시점 · 간격 13.49초</title></circle>
+<circle cx="888.6" cy="286.3" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>488.3초 시점 · 간격 7.87초</title></circle>
+<circle cx="907.6" cy="245.7" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>499.8초 시점 · 간격 11.43초</title></circle>
+<circle cx="926.7" cy="245" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>511.3초 시점 · 간격 11.49초</title></circle>
+<circle cx="948.3" cy="227.3" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>524.3초 시점 · 간격 13.05초</title></circle>
+<circle cx="968" cy="241.3" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>536.1초 시점 · 간격 11.82초</title></circle>
+<circle cx="983.7" cy="267.8" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>545.6초 시점 · 간격 9.49초</title></circle>
+<circle cx="998.7" cy="272.8" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>554.7초 시점 · 간격 9.05초</title></circle>
+<circle cx="1025.4" cy="193" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>570.7초 시점 · 간격 16.05초</title></circle>
+<circle cx="1044.5" cy="244.6" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>582.2초 시점 · 간격 11.53초</title></circle>
+<circle cx="1065.7" cy="230.7" r="4.4" fill="#9bf2db" stroke="#102021" stroke-width="1.5"><title>595.0초 시점 · 간격 12.75초</title></circle>
+<path fill="none" d="M36 431H1084" stroke="#315151" />
+<text x="38" y="465" font-size="18" fill="#ebf7f2" font-weight="650">52개 간격 중 41개가 이전 범위를 벗어났습니다.</text>
+<text x="1076" y="465" font-size="15" fill="#a7c3be" text-anchor="end">고요한 숲  ·  seed 42  ·  Chrome 159  ·  10분 무조작 관찰</text>
+</g>
+</svg>

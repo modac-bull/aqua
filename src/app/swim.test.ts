@@ -40,6 +40,47 @@ test('같은 위치와 속도로 출발한 두 마리가 1초 안에 분리된�
   expect(Math.abs(a.current.x - b.current.x)).toBeGreaterThan(0.02)
 })
 
+test.each([
+  ['x', -0.07, 0.07],
+  ['y', 0.21, 0.23],
+] as const)('어군이 %s축 양쪽 수역을 탐색하면서도 일정한 간격으로 왕복하지 않는다', (axis, low, high) => {
+  const swim = start()
+  const visits: number[] = []
+  let fromLow = false
+  for (let i = 1; i <= 1800; i++) {
+    swim.advance(100)
+    const center = swim.fish.reduce((sum, item) => sum + item.current[axis], 0) / swim.fish.length
+    // 중앙 근처의 짧은 선회를 왕복으로 세지 않는다.
+    if (center < low) fromLow = true
+    if (fromLow && center > high) {
+      visits.push(i / 10)
+      fromLow = false
+    }
+  }
+  const periods = visits.slice(1).map((time, i) => time - visits[i]).sort((a, b) => a - b)
+  expect(periods.length).toBeGreaterThanOrEqual(5)
+  const quartile = (q: number) => periods[Math.floor(q * periods.length)]
+  expect(quartile(0.75) - quartile(0.25)).toBeGreaterThan(3)
+})
+
+test.each([-1, 1])('앞쪽 모서리에서 뒤로 길게 밀리지 않고 돌아 나온다 (방향 %i)', side => {
+  const swim = start()
+  const { previous, current } = swim.fish[0]
+  Object.assign(current, {
+    x: side * 0.274, y: 0.225, z: 0.124,
+    vx: side * 0.02, vy: 0, vz: 0.02, yaw: Math.atan2(-1, side),
+  })
+  let backward = 0
+  for (let i = 0; i < 90; i++) {
+    swim.advance(i % 3 === 0 ? 34 : 33)
+    const { x, z, yaw } = current
+    const forward = (x - previous.x) * Math.cos(yaw) - (z - previous.z) * Math.sin(yaw)
+    backward += Math.max(0, -forward)
+  }
+  expect(backward).toBeLessThan(0.005)
+  expect(side * current.x).toBeLessThan(0.25)
+})
+
 test('지형과 유목이 겹친 곳이나 각 충돌체 중심에서 시작해도 물속으로 복구한다', () => {
   const move = createFishMover(terrain, obstacles)
   const trapped = { x: 0.084085, y: 0.062606, z: 0.065526 }

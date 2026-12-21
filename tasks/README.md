@@ -1,6 +1,12 @@
 # 작업 진행표
 
-**E01-03 프리셋 완료.** 진행표 순서상 다음 작업은 [E02-01 편집 진입](mvp/E02.md)이다. M4 16GB 확보 시 P-019 실측을 재개한다. [P-020의 MVP 진입 판정](../qa/acceptance.md)은 보류 상태다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+**E01-03 프리셋과 P-011 유영 개선 완료.** 진행표 순서상 다음 작업은 [E02-01 편집 진입](mvp/E02.md)이다. M4 16GB 확보 시 P-019 실측을 재개한다. [P-020의 MVP 진입 판정](../qa/acceptance.md)은 보류 상태다. 상태는 대기, 진행, 검증 대기, 차단, 완료로 구분한다. 마지막 열에 검사 근거 혹은 차단 원인과 다음 ID를 적는다. 단계별 상세 명세는 각 ID 링크에서 확인한다.
+
+### P-011 유영 개선 · 2026-12-21
+
+- [군집 탐색](../src/domain/fish/steering.ts)에 seed에 따라 부드럽게 달라지는 이동 목표와 개체별 감속을 적용했다. [선회](../src/domain/fish/swim.ts) 중 뒤로 밀리는 거리를 줄이고 거의 멈췄을 때는 모서리에서 빠져나오도록 했다. [36초 영상](../qa/captures/p011-varied-swim.webm)과 [정면 화면](../qa/captures/p011-varied-1280x720.png)을 기록했다.
+- [10분 무조작 관찰](../qa/acceptance.md)에서 오른쪽 방향 [중앙 통과 간격](../qa/captures/p011-crossings.svg)이 10.58~12.46초에서 4.77~19.53초로 달라졌다. [P-012 모의 검사](../qa/performance.md)는 seed 3개로 각각 60분 분량을 실행했으며 관통과 5초 이상 갇힘은 없었다.
+- `npm run typecheck`, `npm run lint`, `npm run test`(161건), `npm run build` 통과. 촬영용 서버와 충돌해 첫 E2E 실행이 시작되지 않았다. 서버를 분리하고 `npm run test:e2e`(38건)를 통과했다. 기존 번들 크기와 R3F의 `THREE.Clock` 경고가 남았다. 최종 모델 검수와 M4 16GB 실측은 대기 중이다.
 
 ### E01-03 검증 기록 · 2026-12-21
 
@@ -164,7 +170,7 @@
 | [P-008](prototype/M3.md) | 잔물결·카스틱 | 완료 | [시계 검사](../src/scene/water/clock.test.ts)와 [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. 효과별 비활성화, 밝기 변화와 [정면 렌더 비용](../qa/performance.md) 확인. 다음 P-009 |
 | [P-009](prototype/M3.md) | 수중 거리와 기포 | 완료 | [수면 경계와 재사용 검사](../src/app/bubbles.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [두 주기 실측](../qa/performance.md)에서 기포 810회 재사용, 버퍼 1,280바이트 유지. 다음 P-010 |
 | [P-010](prototype/M4.md) | 유영 애니메이션 | 완료 | [급정지·회전 검사](../src/domain/fish/swim.test.ts), [몸통·꼬리 연결 검사](../src/app/swim.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [유영 영상](../qa/captures/p010-swim.webm) 기록. 다음 P-011 |
-| [P-011](prototype/M4.md) | 3D 군집 | 완료 | [군집 규칙](../src/domain/fish/steering.test.ts)과 [10마리 고정 틱 검사](../src/app/swim.test.ts) 통과. 겹침 분리와 20·30·60 FPS별 1,800틱 일치, [10초 영상](../qa/captures/p011-swim.webm) 확인. 다음 P-012 |
+| [P-011](prototype/M4.md) | 3D 군집 | 완료 | [군집 규칙](../src/domain/fish/steering.test.ts)과 [고정 틱·반복·선회 검사](../src/app/swim.test.ts) 통과. 20·30·60 FPS별 1,800틱 일치. [P-020 반복 개선](../qa/acceptance.md)과 P-012 재검증 완료. 다음 E02-01 |
 | [P-012](prototype/M4.md) | 장애물 회피 | 완료 | [경계·통로 검사](../src/domain/fish/avoidance.test.ts), [충돌체 검증](../src/app/scenery.test.ts) 통과. [60분 분량 모의 실행](../qa/performance.md)에서 관통·지속 갇힘 0건. 다음 P-013 |
 | [P-013](prototype/M5.md) | 수초 변형 | 완료 | [뿌리·가중치 검사](../src/app/scenery.test.ts), [브라우저 검사](../tests/e2e/scene.spec.ts) 통과. [84포기 잎 끝 이동·재질 3개 공유 확인](../qa/performance.md). 다음 P-014 |
 | [P-014](prototype/M5.md) | 환경음 | 완료 | [루프 경계·진폭 검사](../src/scene/audio/loops.test.ts), [재생·음소거·재마운트 검사](../tests/e2e/audio.spec.ts) 통과. [숨김 중 오디오 시각 변화 0ms](../qa/performance.md). 다음 P-015 |
@@ -173,7 +179,7 @@
 | [P-017](prototype/M6.md) | 계측 | 완료 | [표본 경계·p95 검사](../src/scene/renderWindow.test.ts), [실제 렌더·패널 제거 검사](../tests/e2e/scene.spec.ts) 통과. [활성·숨김 분리 실측](../qa/performance.md). 다음 P-018 |
 | [P-018](prototype/M6.md) | 전체 화면 | 완료 | [자동 숨김·키보드와 포인터 복귀·Esc 종료·거부 후 재시도 검사](../tests/e2e/scene.spec.ts) 통과. [고정 구도와 자원 수 비교](../qa/performance.md). 다음 P-019 |
 | [P-019](prototype/M7.md) | 통합 검증 | 검증 대기 | [탭 복귀·자원 해제와 M3 Pro 예비 측정](../qa/performance.md) 확인. M4 16GB에서 60분 실측 후 P-020 판정 재검토 |
-| [P-020](prototype/M7.md) | 진입 판단 | 완료 | [10분 관찰과 품질·데이터·성능 판단](../qa/acceptance.md) 기록. 판정 보류. P-019 실측 대기 중 독립 작업은 E01-01 |
+| [P-020](prototype/M7.md) | 진입 판단 | 완료 | [10분 관찰과 P-011 재검증](../qa/acceptance.md) 기록. 최종 에셋 검수와 P-019 실측까지 판정 보류. 다음 E02-01 |
 
 ## MVP · 35건
 
