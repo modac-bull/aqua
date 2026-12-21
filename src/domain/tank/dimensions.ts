@@ -1,3 +1,12 @@
+// 유리 두께를 제외한 내부 치수(m).
+export const tankSizes = {
+  nano30: { width: 0.30, depth: 0.30, height: 0.30 },
+  standard60: { width: 0.60, depth: 0.30, height: 0.36 },
+  wide90: { width: 0.90, depth: 0.45, height: 0.45 },
+} as const
+
+export type TankPreset = keyof typeof tankSizes
+
 export type TankDimensions = Readonly<{
   width: number
   depth: number

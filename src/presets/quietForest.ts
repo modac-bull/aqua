@@ -1,10 +1,8 @@
-import type { TankDimensions } from '../domain/tank/dimensions'
+import { tankSizes, type TankDimensions } from '../domain/tank/dimensions'
 import type { TerrainGrid } from '../domain/tank/terrain'
 
 export const quietForestTank: TankDimensions = {
-  width: 0.60,
-  depth: 0.30,
-  height: 0.36,
+  ...tankSizes.standard60,
   waterHeight: 0.33,
 }
 
