@@ -3,7 +3,6 @@ import { useStore } from 'zustand'
 import { createStore } from 'zustand/vanilla'
 import type { AquariumSession } from '../application/session'
 import type { TerrainBrush } from '../domain/tank/terrainBrush'
-import { modelCatalog, neonTetraUrl } from '../presets/quietForestModels'
 import { TestScene, type EditorActions } from '../scene/TestScene'
 import { PlacementTools } from './PlacementTools'
 import { ViewControls } from './ViewControls'
@@ -62,8 +61,8 @@ export function Aquarium({ session }: { session: AquariumSession }) {
 
   return (
     <TestScene
-      terrain={terrain} placements={session.placements} catalog={modelCatalog} swim={session.swim} brush={brush}
-      fishUrl={neonTetraUrl} quality={quality} editor={editing ? editor : undefined} selectedId={selected?.id}
+      terrain={terrain} placements={session.placements} catalog={session.catalog} swim={session.swim} brush={brush}
+      quality={quality} editor={editing ? editor : undefined} selectedId={selected?.id}
     >
       {editing && <PlacementTools session={session} selected={selected} select={editor.select} brush={brush} replay={replay}
         setBrush={brush => view.setState({ brush, selectedId: undefined })} />}

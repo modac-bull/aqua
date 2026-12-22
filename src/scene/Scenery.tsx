@@ -1,7 +1,8 @@
 import { useThree } from '@react-three/fiber'
 import { useLayoutEffect, useRef } from 'react'
 import type { Group } from 'three'
-import type { ModelCatalog, Placement } from '../domain/tank/placement'
+import type { ModelCatalog } from '../domain/tank/catalog'
+import type { Placement } from '../domain/tank/placement'
 import { createScenery } from './modelPlacement'
 import type { WaterPhase } from './water/shaders'
 

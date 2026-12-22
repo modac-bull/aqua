@@ -1,5 +1,6 @@
 import { Group, Mesh, type Object3D } from 'three'
-import type { ModelCatalog, ModelId, Placement } from '../domain/tank/placement'
+import type { ModelCatalog } from '../domain/tank/catalog'
+import type { ModelId, Placement } from '../domain/tank/placement'
 import { disposeModel, loadModel } from './models'
 import { swayPlant } from './plants/sway'
 import type { WaterPhase } from './water/shaders'
@@ -54,6 +55,9 @@ export function createScenery(root: Group, catalog: ModelCatalog, phase: WaterPh
   const templates = new Map<ModelId, Group | undefined>()
 
   function attach(group: Group, assetId: ModelId) {
+    const modelInfo = catalog.get(assetId)
+    const hardscape = modelInfo?.kind === 'wood' || modelInfo?.kind === 'rock'
+    group.userData.attachmentSurface = hardscape
     if (templates.has(assetId)) {
       const template = templates.get(assetId)
       if (template) group.add(template.clone())
@@ -61,10 +65,9 @@ export function createScenery(root: Group, catalog: ModelCatalog, phase: WaterPh
     }
     const order = templates.size + 1
     templates.set(assetId, undefined)
-    void loadModel(assetId, catalog[assetId], controller.signal).then(model => {
+    void loadModel(assetId, modelInfo?.url ?? undefined, controller.signal).then(model => {
       if (!model) return
       if (controller.signal.aborted) return disposeModel(model)
-      const hardscape = assetId === 'wood-a' || assetId === 'rock-a'
       model.traverse(node => {
         if (!(node instanceof Mesh)) return
         // 그룹 순서를 바꾸면 반투명 자식까지 물과 전면 유리보다 늦게 그려진다.

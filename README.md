@@ -2,11 +2,13 @@
 
 실사형 담수 어항을 꾸미고, 물고기가 그 공간에서 살아가는 모습을 감상하는 데스크톱 웹 게임.
 
-**현재 단계**  [M7 · P-020의 10분 관찰 결과](qa/acceptance.md)에 따라 MVP 진입 판정을 보류했다. 최종 에셋의 감상 검토와 [P-019 기준 장치 60분 실측](qa/performance.md)이 남았다. 이와 독립적으로 [E01 어항 도메인](tasks/mvp/E01.md)과 [E02-05 이력과 확정](tasks/mvp/E02.md)까지 구현했다. 진행표상 다음 작업은 [E03-01 카탈로그](tasks/mvp/E03.md)다.
+**현재 단계**  [M7 · P-020의 10분 관찰 결과](qa/acceptance.md)에 따라 MVP 진입 판정을 보류했다. 최종 에셋의 감상 검토와 [P-019 기준 장치 60분 실측](qa/performance.md)이 남았다. 이와 독립적으로 [E01 어항 도메인](tasks/mvp/E01.md), [E02 편집](tasks/mvp/E02.md), [E03-01 카탈로그](tasks/mvp/E03.md)를 구현했다. 진행표상 다음 작업은 [E03-02 개체 상태](tasks/mvp/E03.md)다.
 
 [정면 장면](qa/captures/p018-1280x720.png)에서 네온테트라 10마리가 돌과 유목 사이를 헤엄치고 수초 84포기가 물결을 따라 흔들린다. [10초 영상](qa/captures/p013-sway.webm)에서 전경과 후경 수초의 움직임을 비교할 수 있다. 수조 내부 폭·깊이·높이는 60×30×36cm, 수위는 33cm다.
 
-seed 42로 [배치](src/presets/quietForestModels.ts)와 [군집의 초기 위치와 위상](src/application/swimPreview.ts)을 재현한다. [군집 규칙](src/domain/fish/steering.ts)과 [장애물 회피](src/domain/fish/avoidance.ts)는 초당 30회 계산한다. 현재 사용하는 [GLB 6종](qa/assets.md)은 직접 제작한 시제품이다. 로딩에 실패하면 해당 종류만 임시 형상으로 바뀌며 브라우저 콘솔에서 모델 ID와 원인을 확인할 수 있다.
+seed 42로 [배치](src/presets/quietForestModels.ts)와 [군집의 초기 위치와 위상](src/application/swimPreview.ts)을 재현한다. [군집 규칙](src/domain/fish/steering.ts)과 [장애물 회피](src/domain/fish/avoidance.ts)는 초당 30회 계산한다.
+
+저장 검증과 편집, 장면 구성에 같은 [모델 카탈로그](src/presets/quietForestModels.ts)를 쓴다. 등록 ID 8개 중 [GLB 6종](qa/assets.md)은 직접 제작한 시제품이다. 구피와 코리도라스는 저장 계약에서만 지원한다. 장면에서 파일을 불러오지 못하면 해당 종류만 임시 형상으로 바뀌며 브라우저 콘솔에서 모델 ID와 원인을 확인할 수 있다.
 
 ## 처음 시작하기
 

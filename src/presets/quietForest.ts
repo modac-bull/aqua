@@ -1,11 +1,11 @@
 import type { Tank } from '../contracts/generated/save-v1'
 import { tankSizes, type TankDimensions } from '../domain/tank/dimensions'
-import { populateQuietForest, quietForestObstacles } from './quietForestModels'
+import { populateQuietForest, quietForestCatalog } from './quietForestModels'
 
 export const quietForestSeed = 42
 export const quietForest = {
   id: 'quiet-forest', name: '고요한 숲', preset: 'standard60', waterHeightMm: 330, seed: quietForestSeed,
-  layout: { terrain: quietForestTerrain, populate: populateQuietForest, obstacles: quietForestObstacles },
+  layout: { terrain: quietForestTerrain, populate: populateQuietForest, catalog: quietForestCatalog },
 } as const
 
 export const quietForestTank: TankDimensions = {

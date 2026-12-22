@@ -63,3 +63,17 @@ Codex가 [사운드 기준](../docs/03-art-direction.md)에 맞춰 TypeScript로
 P-006 원본의 각 삼각형과 원점으로 이루어진 사면체의 부호 있는 부피를 합산했다. 기본 배율에서 돌은 0.303252L, 유목은 0.426277L다. [메타데이터](../src/presets/quietForestModels.ts)에 이 값을 두고 배율의 세제곱을 곱한 뒤 P-012 충돌 구체의 부피에 비례해 나눈다. [실제 배치의 GLB 검사](../src/app/scenery.test.ts)에서 구체에 나눈 값의 합과 월드 좌표에서 계산한 모델 부피를 대조한다.
 
 [배치 검사](../src/domain/tank/layout.ts)는 각 구체가 수면 아래 잠긴 비율만큼 물 용량에서 뺀다. 자연물끼리 또는 바닥재와 겹친 부분을 중복 차감할 수 있고 재료의 기공은 반영하지 않는다. GLB를 교체하면 충돌 구체와 추정 부피를 함께 다시 산정한다.
+
+## E03-01 카탈로그 출처 검토 · 2026-12-22
+
+[카탈로그](../src/presets/quietForestModels.ts)에 등록한 8개 ID 중 현재 빌드에 포함된 GLB 6종의 출처를 확인했다. 위 P-006과 P-010의 제작 기록, 최초 등록본, GLB 내부 제작 정보와 빌드 결과를 대조했다.
+
+| 모델 ID | 최초 등록 | GLB 제작 정보 | 확인 결과 |
+|---|---|---|---|
+| rock-a, wood-a | `fdae14f` | AQUA Quiet Forest · original procedural prototype | 원본과 동일 |
+| carpet-a, stem-a, anubias-a | `fdae14f` | AQUA procedural botanicals | 원본과 동일 |
+| neon-tetra | `74a0a55` | AQUA Quiet Forest · original neon tetra prototype | 원본과 동일 |
+
+6종 모두 자체 절차 제작한 시제품이다. 각 파일에 버퍼가 하나씩 내장되어 있고 외부 버퍼·이미지 참조가 없다. 제작 기록상 제3자 표기 대상이 없다. [등록 경로 검사](../src/app/catalog.test.ts)에서 제공 파일과 모델 목록을 대조한다.
+
+구피와 코리도라스는 SaveV1의 어종 ID만 등록했다. 모델을 확보하지 않아 빌드에 포함하지 않는다. 추가·교체 모델의 출처와 사용 조건은 도입 시 다시 검토한다. 현재 시제품의 외부 배포와 최종 감상 품질 판정은 보류한다.

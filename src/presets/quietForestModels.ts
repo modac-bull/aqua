@@ -1,86 +1,62 @@
 import type { Fish, Pose } from '../contracts/generated/save-v1'
-import type { Collider } from '../domain/tank/layout'
-import type { ModelId, Placement, TankContents } from '../domain/tank/placement'
+import { fishRadius } from '../domain/fish/avoidance'
+import { createCatalog, placementModel, placementScale } from '../domain/tank/catalog'
+import type { ModelId, TankContents } from '../domain/tank/placement'
 import type { Terrain } from '../domain/tank/terrain'
-import type { Catalog } from '../domain/tank/validate'
 
-export const quietForestCatalog: Catalog = new Map([
-  ['rock-a', { kind: 'rock' }],
-  ['wood-a', { kind: 'wood' }],
-  ['anubias-a', { kind: 'plant', attachment: 'surface' }],
-  ['carpet-a', { kind: 'plant', attachment: 'ground' }],
-  ['stem-a', { kind: 'plant', attachment: 'ground' }],
-  ['neon-tetra', { kind: 'fish' }],
-])
-
-export const neonTetraUrl = '/assets/models/neon-tetra.glb'
-
-export const modelCatalog: Record<ModelId, string> = {
-  'rock-a': '/assets/models/rock-a.glb',
-  'wood-a': '/assets/models/wood-a.glb',
-  'stem-a': '/assets/models/stem-a.glb',
-  'carpet-a': '/assets/models/carpet-a.glb',
-  'anubias-a': '/assets/models/anubias-a.glb',
-}
-
-// 원본 GLB의 삼각형 묶음을 감싸는 로컬 구체 [x, y, z, 반지름] (mm).
-const collisionSpheres = {
-  'rock-a': [[5, 8, 1, 56]],
-  'wood-a': [
-    [-192, 125, -14, 27], [-151, 127, -25, 30], [-143, 66, 47, 25], [-126, 151, 13, 29],
-    [-113, 54, 35, 23], [-109, 107, -1, 32], [-99, -12, 53, 20], [-92, 26, -48, 18],
-    [-75, 147, 2, 26], [-73, 80, 3, 35], [-68, 55, 19, 32], [-65, 11, 48, 28],
-    [-63, 49, -31, 27], [-48, 115, 1, 26], [-36, 22, 19, 29], [-34, 146, -6, 23],
-    [-30, 56, -6, 32], [-18, 98, -23, 34], [-4, 22, 3, 33], [7, -9, -6, 35],
-    [26, 39, -6, 34], [31, 19, 30, 37], [51, 24, -23, 32], [54, 87, -8, 30],
-    [57, -14, 41, 33], [78, -4, -39, 16],
-  ],
+export const neonTetra = {
+  id: 'neon-tetra', kind: 'fish', url: '/assets/models/neon-tetra.glb', scale: 1, radiusM: fishRadius,
 } as const
 
-// 원본 GLB의 삼각형으로 구한 부피(L)를 각 충돌 구체의 부피에 비례해 나눈다.
-const modelVolumeL = { 'rock-a': 0.303252, 'wood-a': 0.426277 }
-
-export function quietForestObstacles(items: readonly Placement[]): readonly Collider[] {
-  const spheres: Collider[] = []
-  for (const { id, assetId, pose } of items) {
-    if (assetId !== 'rock-a' && assetId !== 'wood-a') continue
-    const [px, py, pz] = pose.positionM
-    const [cx, cy, cz] = pose.rotationXYZRad.map(Math.cos)
-    const [sx, sy, sz] = pose.rotationXYZRad.map(Math.sin)
-    const scale = pose.scale / 1000
-    const local = collisionSpheres[assetId]
-    const weight = local.reduce((sum, sphere) => sum + sphere[3] ** 3, 0)
-    const volume = modelVolumeL[assetId] * pose.scale ** 3
-    for (const [x, y, z, radius] of local) {
-      // 장면의 XYZ 오일러 회전은 로컬 점에 Z → Y → X 순으로 적용한다.
-      const x1 = cz * x - sz * y
-      const y1 = sz * x + cz * y
-      const z2 = cy * z - sy * x1
-      spheres.push({
-        id,
-        volumeL: volume * radius ** 3 / weight,
-        x: px + scale * (cy * x1 + sy * z),
-        y: py + scale * (cx * y1 - sx * z2),
-        z: pz + scale * (sx * y1 + cx * z2),
-        radius: scale * radius,
-      })
-    }
-  }
-  return spheres
-}
+export const quietForestCatalog = createCatalog([
+  {
+    id: 'rock-a', name: '돌', kind: 'rock', url: '/assets/models/rock-a.glb', scale: placementScale,
+    attachment: 'ground', volumeL: 0.303252, spheresMm: [[5, 8, 1, 56]],
+  },
+  {
+    id: 'wood-a', name: '유목', kind: 'wood', url: '/assets/models/wood-a.glb', scale: placementScale,
+    attachment: 'ground', volumeL: 0.426277, spheresMm: [
+      [-192, 125, -14, 27], [-151, 127, -25, 30], [-143, 66, 47, 25], [-126, 151, 13, 29],
+      [-113, 54, 35, 23], [-109, 107, -1, 32], [-99, -12, 53, 20], [-92, 26, -48, 18],
+      [-75, 147, 2, 26], [-73, 80, 3, 35], [-68, 55, 19, 32], [-65, 11, 48, 28],
+      [-63, 49, -31, 27], [-48, 115, 1, 26], [-36, 22, 19, 29], [-34, 146, -6, 23],
+      [-30, 56, -6, 32], [-18, 98, -23, 34], [-4, 22, 3, 33], [7, -9, -6, 35],
+      [26, 39, -6, 34], [31, 19, 30, 37], [51, 24, -23, 32], [54, 87, -8, 30],
+      [57, -14, 41, 33], [78, -4, -39, 16],
+    ],
+  },
+  {
+    id: 'carpet-a', name: '전경 수초', kind: 'plant', attachment: 'ground',
+    url: '/assets/models/carpet-a.glb', scale: placementScale,
+  },
+  {
+    id: 'stem-a', name: '줄기 수초', kind: 'plant', attachment: 'ground',
+    url: '/assets/models/stem-a.glb', scale: placementScale,
+  },
+  {
+    id: 'anubias-a', name: '활착 수초', kind: 'plant', attachment: 'surface',
+    url: '/assets/models/anubias-a.glb', scale: placementScale,
+  },
+  neonTetra,
+  // SaveV1에서 지원하는 어종이지만 아직 장면에 사용할 모델은 없다.
+  { id: 'guppy', kind: 'fish', url: null },
+  { id: 'corydoras', kind: 'fish', url: null },
+])
 
 export function populateQuietForest(terrain: Terrain, seed: number): TankContents {
   const hardscape: TankContents['hardscape'] = []
   const plants: TankContents['plants'] = []
-  function ground(id: string, assetId: ModelId, x: number, z: number, yaw: number, scale: number) {
-    const pose: Pose = { positionM: [x, terrain.heightAt(x, z), z], rotationXYZRad: [0, yaw, 0], scale }
-    const kind = quietForestCatalog.get(assetId)?.kind
-    if (kind === 'rock' || kind === 'wood') hardscape.push({ id, kind, assetId, pose })
-    else if (kind === 'plant') plants.push({ id, assetId, parentId: null, pose, growth: 0.5 })
-    else throw new RangeError(`배치할 수 없는 모델입니다. (${assetId})`)
+  function ground(id: string, assetId: ModelId, x: number, z: number, yaw: number, scale?: number) {
+    const model = placementModel(quietForestCatalog, assetId)
+    if (model.attachment !== 'ground') throw new RangeError(`지면에 놓을 수 없는 모델입니다. (${assetId})`)
+    const pose: Pose = {
+      positionM: [x, terrain.heightAt(x, z), z], rotationXYZRad: [0, yaw, 0], scale: scale ?? model.scale.initial,
+    }
+    if (model.kind === 'plant') plants.push({ id, assetId, parentId: null, pose, growth: 0.5 })
+    else hardscape.push({ id, kind: model.kind, assetId, pose })
   }
 
-  ground('wood1', 'wood-a', 0.154, 0.014, 0.06, 1)
+  ground('wood1', 'wood-a', 0.154, 0.014, 0.06)
   ground('rock1', 'rock-a', -0.155, 0.016, 0.6, 1.38)
   ground('rock2', 'rock-a', -0.085, 0.044, -0.65, 0.78)
   ground('rock3', 'rock-a', -0.216, 0.057, 2.6, 0.88)
@@ -128,7 +104,7 @@ export function populateQuietForest(terrain: Terrain, seed: number): TankContent
   patch('path-right', 'carpet-a', 0.09, -0.024, 4, -0.016, 0.9)
 
   const fish = Array.from({ length: 10 }, (_, i): Fish => ({
-    id: `f${i + 1}`, speciesId: 'neon-tetra', ageSec: 0, satiety: 1, stress: 0,
+    id: `f${i + 1}`, speciesId: neonTetra.id, ageSec: 0, satiety: 1, stress: 0,
   }))
   return { hardscape, plants, fish }
 }

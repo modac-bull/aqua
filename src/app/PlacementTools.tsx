@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import type { AquariumSession } from '../application/session'
+import { placementModel } from '../domain/tank/catalog'
 import type { ModelId, Placement } from '../domain/tank/placement'
 import type { TerrainBrush } from '../domain/tank/terrainBrush'
 
-const names: Record<ModelId, string> = {
-  'wood-a': '유목', 'rock-a': '돌', 'anubias-a': '활착 수초', 'carpet-a': '전경 수초', 'stem-a': '줄기 수초',
-}
 const sides = {
   left: '왼쪽 유리 밖', right: '오른쪽 유리 밖', back: '뒤 유리 밖', front: '앞 유리 밖',
   bottom: '수조 바닥 아래', top: '수조 위로 돌출',
@@ -32,7 +30,7 @@ export function PlacementTools({ session, selected, select, brush, setBrush, rep
   for (const { id, assetId } of session.placements) {
     const number = (counts.get(assetId) ?? 0) + 1
     counts.set(assetId, number)
-    labels.set(id, `${names[assetId]} ${number}`)
+    labels.set(id, `${placementModel(session.catalog, assetId).name} ${number}`)
   }
   return (
     <div className="placement-tools">
@@ -120,6 +118,7 @@ function Properties({ session, item, labels, select }: Omit<Props, 'selected'> &
   const [confirming, setConfirming] = useState<readonly Placement[]>()
   const [limit, setLimit] = useState(false)
   const { id, pose, parentId } = item
+  const { min, max } = placementModel(session.catalog, item.assetId).scale
   const children = session.placements.filter(child => child.parentId === id)
   const degrees = Math.round(pose.rotationXYZRad[1] * 180 / Math.PI)
 
@@ -127,7 +126,7 @@ function Properties({ session, item, labels, select }: Omit<Props, 'selected'> &
     if (session.rotatePlacement(id, direction * Math.PI / 12)) select(id)
   }
   function scale(delta: number) {
-    const value = Math.min(4, Math.max(0.1, (pose.scale * 100 + delta) / 100))
+    const value = Math.min(max, Math.max(min, (pose.scale * 100 + delta) / 100))
     if (session.scalePlacement(id, value)) select(id)
   }
   function duplicate() {
@@ -170,9 +169,9 @@ function Properties({ session, item, labels, select }: Omit<Props, 'selected'> &
           </div>
           <div className="placement-step">
             <span>배율</span>
-            <button aria-label="배율 감소" disabled={pose.scale <= 0.1} onClick={() => scale(-10)}>−</button>
+            <button aria-label="배율 감소" disabled={pose.scale <= min} onClick={() => scale(-10)}>−</button>
             <span>{Math.round(pose.scale * 100)}%</span>
-            <button aria-label="배율 증가" disabled={pose.scale >= 4} onClick={() => scale(10)}>+</button>
+            <button aria-label="배율 증가" disabled={pose.scale >= max} onClick={() => scale(10)}>+</button>
           </div>
           <div className="placement-actions">
             <button onClick={duplicate}>복제</button>

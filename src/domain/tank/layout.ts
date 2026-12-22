@@ -1,8 +1,41 @@
 import { hasSwimSpace, type Sphere } from '../fish/avoidance'
+import { placementModel, type ModelCatalog } from './catalog'
 import type { TankBounds } from './dimensions'
+import type { Placement } from './placement'
 import type { Terrain } from './terrain'
 
 export type Collider = Sphere & Readonly<{ id: string, volumeL: number }>
+
+// 원본 GLB의 삼각형으로 구한 부피(L)를 각 충돌 구체의 부피에 비례해 나눈다.
+export function placementObstacles(catalog: ModelCatalog, items: readonly Placement[]): readonly Collider[] {
+  const spheres: Collider[] = []
+  for (const { id, assetId, pose } of items) {
+    const model = placementModel(catalog, assetId)
+    if (model.kind === 'plant') continue
+    const [px, py, pz] = pose.positionM
+    const [cx, cy, cz] = pose.rotationXYZRad.map(Math.cos)
+    const [sx, sy, sz] = pose.rotationXYZRad.map(Math.sin)
+    const scale = pose.scale / 1000
+    const local = model.spheresMm
+    const weight = local.reduce((sum, sphere) => sum + sphere[3] ** 3, 0)
+    const volume = model.volumeL * pose.scale ** 3
+    for (const [x, y, z, radius] of local) {
+      // 장면의 XYZ 오일러 회전은 로컬 점에 Z → Y → X 순으로 적용한다.
+      const x1 = cz * x - sz * y
+      const y1 = sz * x + cz * y
+      const z2 = cy * z - sy * x1
+      spheres.push({
+        id,
+        volumeL: volume * radius ** 3 / weight,
+        x: px + scale * (cy * x1 + sy * z),
+        y: py + scale * (cx * y1 - sx * z2),
+        z: pz + scale * (sx * y1 + cx * z2),
+        radius: scale * radius,
+      })
+    }
+  }
+  return spheres
+}
 
 function outside({ x, y, z, radius }: Sphere, bounds: TankBounds) {
   // 유리에 닿은 곳에서 부동소수점 오차만 허용한다.

@@ -32,7 +32,6 @@ export type EditorActions = PlacementActions & TerrainActions
 type SceneProps = SceneryProps & {
   terrain: Terrain
   swim: SwimPreview
-  fishUrl: string
   quality: { fps: FrameRate, dpr: number }
   editor?: EditorActions
   brush?: TerrainBrush
@@ -70,7 +69,7 @@ export class TestScene extends Component<SceneProps> {
       )
     }
 
-    const { terrain, swim, placements, editor, brush } = this.props
+    const { terrain, swim, placements, catalog, editor, brush } = this.props
     const editing = !!editor
     const widthCm = Math.round((terrain.bounds.right - terrain.bounds.left) * 100)
     const hasFish = showFish && swim.fish.length > 0
@@ -101,12 +100,12 @@ export class TestScene extends Component<SceneProps> {
           <TerrainMesh key={terrain.grid.cols + 'x' + terrain.grid.rows} terrain={terrain}
             causticPhase={showCaustics ? this.water.phase : undefined} />
           {showBubbles && <Bubbles terrain={terrain} phase={this.water.phase} />}
-          {hasFish && <NeonTetras url={this.props.fishUrl} swim={swim} />}
+          {hasFish && <NeonTetras catalog={catalog} swim={swim} />}
           <WaterMotion
             clock={this.water} fps={this.props.quality.fps} animated={animated || editing}
             onResume={hasFish ? swim.resetAccumulator : undefined}
           />
-          {(hasScenery || editing) && <Scenery placements={placements} catalog={this.props.catalog} phase={showSway ? this.water.phase : undefined} />}
+          {(hasScenery || editing) && <Scenery placements={placements} catalog={catalog} phase={showSway ? this.water.phase : undefined} />}
           {editor && (brush
             ? <TerrainInput actions={editor} terrain={terrain} brush={brush} />
             : <PlacementInput actions={editor} selectedId={this.props.selectedId} terrain={terrain} placements={placements} />)}

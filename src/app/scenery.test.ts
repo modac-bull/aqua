@@ -3,20 +3,23 @@ import { Box3, Float32BufferAttribute, Group, Mesh, Vector3 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { expect, test } from 'vitest'
 import { createSession } from '../application/session'
+import { placementModel } from '../domain/tank/catalog'
+import { placementObstacles } from '../domain/tank/layout'
 import { quietForest, quietForestTank } from '../presets/quietForest'
-import { modelCatalog, populateQuietForest, quietForestObstacles } from '../presets/quietForestModels'
+import { populateQuietForest, quietForestCatalog } from '../presets/quietForestModels'
 import { placeModels } from '../scene/modelPlacement'
 import { swayPlant } from '../scene/plants/sway'
 
 const { terrain, placements: items } = createSession(quietForest)
 const tank = terrain.bounds
+const placementModels = [...quietForestCatalog.values()].filter(model => model.kind !== 'fish')
 
 test('seed 42로 배치를 재현하고 모든 개체에 고유 ID를 부여한다', () => {
   expect(quietForest.seed).toBe(42)
   expect(createSession(quietForest).placements).toEqual(items)
   expect(populateQuietForest(terrain, 43).plants).not.toEqual(populateQuietForest(terrain, 42).plants)
   expect(new Set(items.map(item => item.id)).size).toBe(items.length)
-  expect(new Set(items.map(item => item.assetId))).toEqual(new Set(Object.keys(modelCatalog)))
+  expect(new Set(items.map(item => item.assetId))).toEqual(new Set(placementModels.map(model => model.id)))
 })
 
 test('지면 배치는 소일 높이를 따르고 활착 수초는 돌 또는 유목을 참조한다', () => {
@@ -59,7 +62,7 @@ test('지면 위 정점이 없으면 휘어짐을 계산하지 않는다', () =>
 })
 
 test.each(['stem-a', 'carpet-a', 'anubias-a'] as const)('%s의 뿌리는 고정되고 끝으로 갈수록 더 많이 휜다', async id => {
-  const data = await readFile('public' + modelCatalog[id])
+  const data = await readFile('public' + placementModel(quietForestCatalog, id).url)
   const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, '')
   const mesh = scene.getObjectByProperty('isMesh', true) as Mesh
   swayPlant(mesh, { value: 0 })
@@ -81,8 +84,8 @@ test.each(['stem-a', 'carpet-a', 'anubias-a'] as const)('%s의 뿌리는 고정�
 
 test('실제 GLB가 수조와 충돌 구체 안에 있고 배율을 반영한 부피가 메타데이터와 맞는다', async () => {
   const models = new Map<string, Group>()
-  for (const [id, path] of Object.entries(modelCatalog)) {
-    const data = await readFile('public' + path)
+  for (const { id, url } of placementModels) {
+    const data = await readFile('public' + url)
     const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, '')
     expect(scene.getObjectByProperty('isMesh', true), id).toBeDefined()
     models.set(id, scene)
@@ -96,7 +99,7 @@ test('실제 GLB가 수조와 충돌 구체 안에 있고 배율을 반영한 �
     node.add(model)
     node.updateWorldMatrix(true, true)
     expect(bounds.containsBox(new Box3().setFromObject(node, true)), id).toBe(true)
-    const spheres = quietForestObstacles([item])
+    const spheres = placementObstacles(quietForestCatalog, [item])
     if (assetId !== 'rock-a' && assetId !== 'wood-a') {
       expect(spheres).toHaveLength(0)
       continue

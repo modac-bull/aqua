@@ -54,7 +54,10 @@ test('로딩 중 삭제·복제해도 최신 배치만 연결하고 취소 시 �
   const dispose = vi.spyOn(mesh.geometry, 'dispose')
   const load = vi.spyOn(models, 'loadModel').mockResolvedValue(new Group().add(mesh))
   const root = new Group()
-  const scenery = createScenery(root, {}, undefined, vi.fn())
+  const scenery = createScenery(root, new Map([['wood-a', {
+    id: 'wood-a', kind: 'wood', name: '유목', url: '/assets/models/wood-a.glb',
+    scale: { min: 0.1, initial: 1, max: 4 }, attachment: 'ground', volumeL: 1, spheresMm: [[0, 0, 0, 50]],
+  }]]), undefined, vi.fn())
   scenery.update([wood])
   const removed = root.children[0]
   scenery.update([copy])
@@ -63,6 +66,9 @@ test('로딩 중 삭제·복제해도 최신 배치만 연결하고 취소 시 �
   const reused = root.children[0]
   const instance = reused.children[0]
   scenery.update([copy, wood])
+  expect(load.mock.calls[0][1]).toBe('/assets/models/wood-a.glb')
+  expect(root.children.map(group => group.userData.attachmentSurface)).toEqual([true, true])
+  expect(mesh.castShadow).toBe(true)
   expect(reused.children).toEqual([instance])
   expect(root.children[1].children[0]).not.toBe(instance)
   expect((root.children[1].children[0].children[0] as Mesh).geometry).toBe(mesh.geometry)
@@ -84,10 +90,10 @@ test('재마운트 뒤 도착한 이전 모델은 한 번 해제하고 현재 �
     .mockResolvedValueOnce(new Group().add(mesh))
     .mockResolvedValueOnce(new Group())
   const root = new Group()
-  const old = createScenery(root, {}, undefined, vi.fn())
+  const old = createScenery(root, new Map(), undefined, vi.fn())
   old.update([wood])
   old.dispose()
-  const current = createScenery(root, {}, undefined, vi.fn())
+  const current = createScenery(root, new Map(), undefined, vi.fn())
   current.update([wood])
   await Promise.resolve()
   expect(load.mock.calls[0][2].aborted).toBe(true)

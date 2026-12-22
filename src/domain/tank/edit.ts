@@ -1,4 +1,5 @@
 import type { Pose, Xyz } from '../../contracts/generated/save-v1'
+import { placementScale } from './catalog'
 import type { TankContents } from './placement'
 import type { Terrain } from './terrain'
 
@@ -35,7 +36,8 @@ export function rotateItem(item: PlacementItem, radians: number): PlacementItem 
 }
 
 export function scaleItem(item: PlacementItem, scale: number): PlacementItem | null {
-  if (!Number.isFinite(scale) || scale < 0.1 || scale > 4 || scale === item.pose.scale) return null
+  const { min, max } = placementScale
+  if (!Number.isFinite(scale) || scale < min || scale > max || scale === item.pose.scale) return null
   return { ...item, pose: { ...item.pose, scale } }
 }
 

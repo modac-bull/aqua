@@ -1,10 +1,12 @@
 import type { Clock, SaveV1, Tank } from '../contracts/generated/save-v1'
+import type { ModelCatalog } from '../domain/tank/catalog'
 import { duplicateItems, moveItem, rotateItem, scaleItem, type PlacementItem as Item } from '../domain/tank/edit'
 import { createEmptyTank, type EmptyTankInput } from '../domain/tank/emptyTank'
-import type { checkLayout, Collider } from '../domain/tank/layout'
+import { placementObstacles, type checkLayout } from '../domain/tank/layout'
 import type { Placement, TankContents } from '../domain/tank/placement'
 import { createTerrain, type Terrain } from '../domain/tank/terrain'
 import { createTerrainStroke, type TerrainBrush, type TerrainPatch } from '../domain/tank/terrainBrush'
+import { validateContents } from '../domain/tank/validate'
 import { createEditHistory, isRooted, itemPatch } from './editHistory'
 import { createSwimPreview, type SwimPreview } from './swimPreview'
 
@@ -21,10 +23,11 @@ type EditDraft = ReturnType<typeof createEditHistory>
 type Layout = {
   terrain(seed: number): Tank['terrain']
   populate(terrain: Terrain, seed: number): TankContents
-  obstacles(items: readonly Placement[]): readonly Collider[]
+  catalog: ModelCatalog
 }
 
 export type AquariumSession = Readonly<{
+  catalog: ModelCatalog
   terrain: Terrain
   placements: readonly Placement[]
   swim: SwimPreview
@@ -52,6 +55,7 @@ export type AquariumSession = Readonly<{
 export function createSession(input: EmptyTankInput & { layout?: Layout }): AquariumSession {
   const { tank, bounds } = createEmptyTank(input)
   const { layout } = input
+  const catalog: ModelCatalog = layout?.catalog ?? new Map()
   if (layout) tank.terrain = layout.terrain(tank.seed)
   let terrain = createTerrain(tank.terrain, bounds)
   let items: readonly Item[] = []
@@ -60,6 +64,10 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
     tank.hardscape = hardscape
     tank.plants = plants
     tank.fish = fish
+    validateContents(tank, terrain, catalog)
+    for (const { speciesId } of fish) {
+      if (catalog.get(speciesId)?.url === null) throw new RangeError(`장면용 어종 모델이 없습니다. (${speciesId})`)
+    }
     items = [...hardscape, ...plants]
   }
 
@@ -82,7 +90,8 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
     care: { lightStartMin, lightDurationMin: 8 * 60, lightIntensity: 0.8, autoFeed: false, feedAtMin: 10 * 60 },
   }
   let draft: EditDraft | undefined
-  const swim = createSwimPreview(tank.seed, terrain, layout?.obstacles(placements) ?? [], tank.fish, () => !!draft)
+  const obstacles = (items: readonly Placement[]) => placementObstacles(catalog, items)
+  const swim = createSwimPreview(tank.seed, terrain, obstacles(placements), tank.fish, () => !!draft)
   let sequence = 0
   function nextId() {
     let id: string
@@ -101,6 +110,7 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
   }
 
   return {
+    catalog,
     swim,
     get terrain() { return draft?.terrain ?? terrain },
     get placements() { return draft?.placements ?? placements },
@@ -123,7 +133,7 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
     },
     beginEdit() {
       // 바뀌지 않은 배치와 지형은 공유하고 임시 정지는 확정 시계에 쓰지 않는다.
-      draft ??= createEditHistory({ terrain, items, placements }, view, layout?.obstacles ?? (() => []))
+      draft ??= createEditHistory({ terrain, items, placements }, view, obstacles)
     },
     applyEdit() {
       if (!draft || !draft.validation.result.ok) return false

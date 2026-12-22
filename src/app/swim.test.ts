@@ -4,14 +4,15 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { expect, test } from 'vitest'
 import { createSession } from '../application/session'
 import { createFishMover, fishRadius } from '../domain/fish/avoidance'
+import { placementObstacles } from '../domain/tank/layout'
 import { quietForest } from '../presets/quietForest'
-import { neonTetraUrl, quietForestObstacles } from '../presets/quietForestModels'
+import { neonTetra } from '../presets/quietForestModels'
 import { createTetras } from '../scene/fish/tetraMesh'
 import { disposeModel } from '../scene/models'
 import { createWaterClock } from '../scene/water/clock'
 
-const { terrain, placements } = createSession(quietForest)
-const obstacles = quietForestObstacles(placements)
+const { terrain, placements, catalog } = createSession(quietForest)
+const obstacles = placementObstacles(catalog, placements)
 const start = () => createSession(quietForest).swim
 
 test('유목을 적용할 때 충돌한 개체의 두 보간 위치만 옮기고 새 충돌체를 계속 피한다', () => {
@@ -21,7 +22,7 @@ test('유목을 적용할 때 충돌한 개체의 두 보간 위치만 옮기고
   const before = structuredClone(swim.fish)
   session.beginEdit()
   session.movePlacement('wood1', null, [0.15, 0, 0.06])
-  const spheres = quietForestObstacles(session.placements)
+  const spheres = placementObstacles(session.catalog, session.placements)
   function clear(f: { x: number, y: number, z: number }) {
     return spheres.every(o => Math.hypot(f.x - o.x, f.y - o.y, f.z - o.z) >= fishRadius + o.radius)
   }
@@ -212,7 +213,7 @@ test('복귀를 반복해도 남은 시간만 버리고 현재 틱과 다음 틱
 })
 
 test('GLB의 꼬리 기부는 몸과 겹치며 열 마리의 몸통과 지느러미는 같은 변환과 파형을 따른다', async () => {
-  const data = await readFile('public' + neonTetraUrl)
+  const data = await readFile('public' + neonTetra.url)
   const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, '')
   const swim = start()
   const tetras = createTetras(scene, swim)

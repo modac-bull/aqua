@@ -64,7 +64,7 @@ export function PlacementInput({ actions, selectedId, terrain, placements }: Pro
       actions.select(item.id)
       // 드래그를 시작할 때만 돌·유목 모델을 모은다. 같은 그룹의 활착 수초는 제외한다.
       const surfaces = item.parentId ? root.children
-        .filter(group => group.userData.assetId === 'rock-a' || group.userData.assetId === 'wood-a')
+        .filter(group => group.userData.attachmentSurface)
         .flatMap(group => group.children.filter(child => !child.userData.placementId)) : []
       plane.constant = -(hit?.point.y ?? marker.position.y)
       offset.copy(hit?.point ?? ray.ray.intersectPlane(plane, point) ?? marker.position).sub(node.position)
