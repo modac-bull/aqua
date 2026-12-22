@@ -12,6 +12,20 @@ const copy = { ...wood, id: 'copy' }
 
 afterEach(() => vi.restoreAllMocks())
 
+test('동반 삭제를 되돌리면 비동기 모델과 수초, 자연물의 장면 순서가 돌아온다', () => {
+  const leaf: Placement = { ...wood, id: 'leaf', assetId: 'anubias-a', parentId: wood.id }
+  const root = new Group()
+  const nodes = placeModels(root, [wood, leaf, copy])
+  const model = new Group()
+  model.name = 'model'
+  nodes.get('wood')!.add(model)
+  const before = nodes.get('wood')!.children.map(node => node.name)
+  placeModels(root, [copy], nodes)
+  placeModels(root, [wood, leaf, copy], nodes, node => node.add(model.clone()))
+  expect(root.children.map(node => node.name)).toEqual(['wood', 'copy'])
+  expect(nodes.get('wood')!.children.map(node => node.name)).toEqual(before)
+})
+
 test('부모를 교체하고 옮겨도 기존 수초 그룹과 부모 기준 자세를 유지한다', () => {
   const root = new Group()
   const leaf: Placement = {

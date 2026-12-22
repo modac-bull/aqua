@@ -1,27 +1,23 @@
-import type { Clock, Fish, SaveV1, Tank } from '../contracts/generated/save-v1'
+import type { Clock, SaveV1, Tank } from '../contracts/generated/save-v1'
 import { duplicateItems, moveItem, rotateItem, scaleItem, type PlacementItem as Item } from '../domain/tank/edit'
 import { createEmptyTank, type EmptyTankInput } from '../domain/tank/emptyTank'
-import { checkLayout, type Collider } from '../domain/tank/layout'
+import type { checkLayout, Collider } from '../domain/tank/layout'
 import type { Placement, TankContents } from '../domain/tank/placement'
 import { createTerrain, type Terrain } from '../domain/tank/terrain'
-import { applyTerrainPatch, createTerrainStroke, type TerrainBrush, type TerrainPatch } from '../domain/tank/terrainBrush'
+import { createTerrainStroke, type TerrainBrush, type TerrainPatch } from '../domain/tank/terrainBrush'
+import { createEditHistory, isRooted, itemPatch } from './editHistory'
 import { createSwimPreview, type SwimPreview } from './swimPreview'
 
 type World = Pick<SaveV1, 'tank' | 'clock' | 'ecosystem' | 'care'>
 type TimePolicy = Pick<Clock, 'speed' | 'paused'>
 export type TerrainStroke = ReturnType<typeof createTerrainStroke> & { rootIds: ReadonlySet<string> }
 
-function isRooted(item: Item) {
-  return 'parentId' in item && item.parentId === null
+// createTerrain에서 행과 열이 각각 2 이상인 격자만 허용한다.
+function copyCells<T>(cells: readonly T[]): [T, T, T, T, ...T[]] {
+  return [cells[0], cells[1], cells[2], cells[3], ...cells.slice(4)]
 }
 
-type EditDraft = {
-  terrain: Terrain
-  items: readonly Item[]
-  placements: readonly Placement[]
-  fish: readonly Readonly<Fish>[]
-  check?: ReturnType<typeof checkLayout>
-}
+type EditDraft = ReturnType<typeof createEditHistory>
 type Layout = {
   terrain(seed: number): Tank['terrain']
   populate(terrain: Terrain, seed: number): TankContents
@@ -37,7 +33,12 @@ export type AquariumSession = Readonly<{
   timePolicy: TimePolicy
   setTimePolicy(policy: TimePolicy): void
   beginEdit(): void
+  applyEdit(): boolean
   cancelEdit(): void
+  canUndo: boolean
+  canRedo: boolean
+  undo(): boolean
+  redo(): boolean
   beginTerrainStroke(brush: TerrainBrush): TerrainStroke | null
   paintTerrain(patch: TerrainPatch): boolean
   movePlacement(id: string, parentId: string | null, positionM: Placement['pose']['positionM']): boolean
@@ -52,14 +53,14 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
   const { tank, bounds } = createEmptyTank(input)
   const { layout } = input
   if (layout) tank.terrain = layout.terrain(tank.seed)
-  const terrain = createTerrain(tank.terrain, bounds)
-  const items: Item[] = []
+  let terrain = createTerrain(tank.terrain, bounds)
+  let items: readonly Item[] = []
   if (layout) {
     const { hardscape, plants, fish } = layout.populate(terrain, tank.seed)
     tank.hardscape = hardscape
     tank.plants = plants
     tank.fish = fish
-    items.push(...hardscape, ...plants)
+    items = [...hardscape, ...plants]
   }
 
   // 초안에 종류·성장도까지 보존하고, 변경한 항목만 새 장면 배치로 투영한다.
@@ -72,7 +73,7 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
     views.set(item, placement)
     return placement
   }
-  const placements = items.map(view)
+  let placements: readonly Placement[] = items.map(view)
   const lightStartMin = 9 * 60
   const world: World = {
     tank,
@@ -90,19 +91,13 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
     } while (id === tank.id || items.some(item => item.id === id) || tank.fish.some(fish => fish.id === id))
     return id
   }
-  function change(edit: EditDraft, items: Item[]) {
-    edit.items = items
-    edit.placements = items.map(view)
-    edit.check = undefined
-  }
-  function transform(id: string, update: (item: Item, edit: EditDraft) => Item | null) {
+  function transform(id: string, label: string, update: (item: Item, edit: EditDraft) => Item | null) {
     if (!draft) return false
-    const item = draft.items.find(item => item.id === id)
+    const index = draft.items.findIndex(item => item.id === id)
+    const item = draft.items[index]
     if (!item) return false
     const next = update(item, draft)
-    if (!next) return false
-    change(draft, draft.items.map(current => current === item ? next : current))
-    return true
+    return !!next && draft.execute(label, [itemPatch(index, item, next)])
   }
 
   return {
@@ -110,10 +105,11 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
     get terrain() { return draft?.terrain ?? terrain },
     get placements() { return draft?.placements ?? placements },
     get editing() { return !!draft },
-    get layoutCheck() {
-      if (!draft) return null
-      return draft.check ??= checkLayout(draft.terrain, layout?.obstacles(draft.placements) ?? [])
-    },
+    get layoutCheck() { return draft?.validation.result ?? null },
+    get canUndo() { return draft?.canUndo ?? false },
+    get canRedo() { return draft?.canRedo ?? false },
+    undo: () => draft?.undo() ?? false,
+    redo: () => draft?.redo() ?? false,
     get timePolicy() {
       return { speed: world.clock.speed, paused: !!draft || world.clock.paused }
     },
@@ -127,7 +123,24 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
     },
     beginEdit() {
       // 바뀌지 않은 배치와 지형은 공유하고 임시 정지는 확정 시계에 쓰지 않는다.
-      draft ??= { terrain, items, placements, fish: tank.fish }
+      draft ??= createEditHistory({ terrain, items, placements }, view, layout?.obstacles ?? (() => []))
+    },
+    applyEdit() {
+      if (!draft || !draft.validation.result.ok) return false
+      if (!swim.applyLayout(draft.terrain, draft.validation.obstacles)) return false
+      if (draft.terrain !== terrain) {
+        terrain = draft.terrain
+        const { heightMm, substrate } = terrain.grid
+        tank.terrain = { ...terrain.grid, heightMm: copyCells(heightMm), substrate: copyCells(substrate) }
+      }
+      if (draft.items !== items) {
+        items = draft.items
+        placements = draft.placements
+        tank.hardscape = items.filter(item => 'kind' in item)
+        tank.plants = items.filter(item => 'parentId' in item)
+      }
+      draft = undefined
+      return true
     },
     cancelEdit() { draft = undefined },
     beginTerrainStroke(brush) {
@@ -135,46 +148,32 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
       const rootIds = new Set(draft.items.filter(isRooted).map(item => item.id))
       return { ...createTerrainStroke(draft.terrain, brush), rootIds }
     },
-    paintTerrain(patch) {
-      if (!draft) return false
-      const next = applyTerrainPatch(draft.terrain, patch)
-      if (!next) return false
-      const layout = { terrain: next, items: draft.items }
-      let changed: Item[] | undefined
-      if (next.grid.heightMm !== draft.terrain.grid.heightMm) {
-        draft.check = undefined
-        for (const [index, item] of draft.items.entries()) {
-          if (!isRooted(item)) continue
-          const moved = moveItem(layout, item, null, item.pose.positionM)
-          if (!moved) continue
-          changed ??= draft.items.slice()
-          changed[index] = moved
-        }
-      }
-      draft.terrain = next
-      if (changed) change(draft, changed)
-      return true
-    },
+    paintTerrain: patch => draft?.paintTerrain(patch) ?? false,
     movePlacement(id, parentId, positionM) {
-      return transform(id, (item, edit) => moveItem(edit, item, parentId, positionM))
+      return transform(id, '이동', (item, edit) => moveItem(edit, item, parentId, positionM))
     },
     rotatePlacement(id, radians) {
-      return transform(id, item => rotateItem(item, radians))
+      return transform(id, '회전', item => rotateItem(item, radians))
     },
     scalePlacement(id, scale) {
-      return transform(id, item => scaleItem(item, scale))
+      return transform(id, '배율 변경', item => scaleItem(item, scale))
     },
     duplicatePlacement(id) {
       if (!draft) return null
       const copies = duplicateItems(draft, id, nextId)
       if (!copies) return null
-      change(draft, [...draft.items, ...copies])
-      return copies[0].id
+      const start = draft.items.length
+      const patches = copies.map((item, index) => itemPatch(start + index, null, item))
+      return draft.execute('복제', patches) ? copies[0].id : null
     },
     deletePlacement(id) {
       if (!draft || !draft.items.some(item => item.id === id)) return false
-      change(draft, draft.items.filter(item => item.id !== id && !('parentId' in item && item.parentId === id)))
-      return true
+      const patches = []
+      for (let i = draft.items.length - 1; i >= 0; i--) {
+        const item = draft.items[i]
+        if (item.id === id || ('parentId' in item && item.parentId === id)) patches.push(itemPatch(i, item, null))
+      }
+      return draft.execute('삭제', patches)
     },
     snapshot: () => structuredClone(world),
   }

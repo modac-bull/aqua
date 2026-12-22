@@ -14,6 +14,62 @@ const { terrain, placements } = createSession(quietForest)
 const obstacles = quietForestObstacles(placements)
 const start = () => createSession(quietForest).swim
 
+test('유목을 적용할 때 충돌한 개체의 두 보간 위치만 옮기고 새 충돌체를 계속 피한다', () => {
+  const session = createSession(quietForest)
+  const { swim } = session
+  swim.advance(50)
+  const before = structuredClone(swim.fish)
+  session.beginEdit()
+  session.movePlacement('wood1', null, [0.15, 0, 0.06])
+  const spheres = quietForestObstacles(session.placements)
+  function clear(f: { x: number, y: number, z: number }) {
+    return spheres.every(o => Math.hypot(f.x - o.x, f.y - o.y, f.z - o.z) >= fishRadius + o.radius)
+  }
+  expect(before.filter(f => !clear(f.current)).map(f => f.id)).toEqual(['f3', 'f4', 'f7'])
+  expect(session.applyEdit()).toBe(true)
+  expect(session.swim).toBe(swim)
+  expect(swim.tick).toBe(1)
+  expect(swim.alpha).toBe(0.5)
+  for (const [i, item] of swim.fish.entries()) {
+    const from = before[i].current
+    if (clear(from)) expect(item).toEqual(before[i])
+    else {
+      expect(clear(item.previous) && clear(item.current)).toBe(true)
+      const { x, y, z } = item.current
+      expect(Math.hypot(x - from.x, y - from.y, z - from.z)).toBeLessThan(0.015)
+      expect(item.current.phase).toBe(from.phase)
+    }
+  }
+  for (let i = 0; i < 300; i++) {
+    swim.advance(34)
+    expect(swim.fish.every(f => clear(f.current))).toBe(true)
+  }
+})
+
+test('바닥이 수면 가까이 솟으면 막힌 자리 옆으로 옮기고 이후에도 수면을 넘지 않는다', () => {
+  const session = createSession(quietForest)
+  const { swim } = session
+  const first = swim.fish[0]
+  const { x, z } = first.current
+  session.beginEdit()
+  const stroke = session.beginTerrainStroke({ tool: 'raise', radiusMm: 30 })!
+  stroke.paint(x, z)
+  for (const cell of stroke.patch.cells) cell.after.heightMm = 329
+  expect(session.paintTerrain(stroke.patch)).toBe(true)
+  expect(session.layoutCheck?.ok).toBe(true)
+  expect(session.applyEdit()).toBe(true)
+  expect(Math.hypot(first.current.x - x, first.current.z - z)).toBeLessThan(0.08)
+  for (let i = 0; i < 300; i++) {
+    for (const { current, previous } of swim.fish) {
+      for (const point of [current, previous]) {
+        expect(point.y).toBeGreaterThanOrEqual(session.terrain.heightAt(point.x, point.z) + fishRadius)
+        expect(point.y).toBeLessThanOrEqual(session.terrain.bounds.surface - fishRadius)
+      }
+    }
+    swim.advance(34)
+  }
+})
+
 test('20·30·60 FPS에서 60초마다 같은 1,800틱과 열 마리의 위치·속도·자세를 재현한다', () => {
   function sample(hz: number) {
     const swim = start()

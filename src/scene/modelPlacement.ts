@@ -1,4 +1,4 @@
-import { Group, Mesh } from 'three'
+import { Group, Mesh, type Object3D } from 'three'
 import type { ModelCatalog, ModelId, Placement } from '../domain/tank/placement'
 import { disposeModel, loadModel } from './models'
 import { swayPlant } from './plants/sway'
@@ -15,9 +15,9 @@ export function placeModels(
   root: Group, placements: readonly Placement[], nodes = new Map<string, Group>(),
   onCreate?: (node: Group, assetId: ModelId) => void,
 ) {
-  const ids = new Set<string>()
+  const order = new Map<string, number>()
   for (const { id, assetId, pose } of placements) {
-    ids.add(id)
+    order.set(id, order.size)
     let node = nodes.get(id)
     if (!node || node.userData.assetId !== assetId) {
       node?.removeFromParent()
@@ -30,7 +30,7 @@ export function placeModels(
     setPlacementPose(node, pose)
   }
   for (const [id, node] of nodes) {
-    if (ids.has(id)) continue
+    if (order.has(id)) continue
     node.removeFromParent()
     nodes.delete(id)
   }
@@ -39,6 +39,11 @@ export function placeModels(
     const node = nodes.get(id)!
     if (node.parent !== parent) parent.add(node)
   }
+  // 복원된 그룹은 마지막에 추가되므로 배치 순서를 되살리고 비동기 모델은 부착물 뒤에 둔다.
+  const index = (node: Object3D) => order.get(node.userData.placementId) ?? order.size
+  const compare = (a: Object3D, b: Object3D) => index(a) - index(b)
+  root.children.sort(compare)
+  for (const node of nodes.values()) if (node.children.length > 1) node.children.sort(compare)
   return nodes
 }
 

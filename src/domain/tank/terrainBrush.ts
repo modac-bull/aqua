@@ -6,12 +6,15 @@ type Cell = { heightMm: number, substrate: Substrate }
 export type TerrainChange = { index: number, before: Cell, after: Cell }
 export type TerrainPatch = { kind: 'terrain', cells: readonly TerrainChange[] }
 
-export function applyTerrainPatch({ grid, bounds }: Terrain, patch: TerrainPatch) {
+export function applyTerrainPatch({ grid, bounds }: Terrain, patch: TerrainPatch, reverse = false) {
   if (patch.kind !== 'terrain' || !patch.cells.length || patch.cells.length > grid.heightMm.length) return null
   let heightMm: number[] | undefined
   let substrate: Substrate[] | undefined
   const seen = new Set<number>()
-  for (const { index, before, after } of patch.cells) {
+  for (const cell of patch.cells) {
+    const { index } = cell
+    const before = reverse ? cell.after : cell.before
+    const after = reverse ? cell.before : cell.after
     if (!Number.isInteger(index) || index < 0 || index >= grid.heightMm.length || seen.has(index) ||
         grid.heightMm[index] !== before.heightMm || grid.substrate[index] !== before.substrate ||
         (before.heightMm === after.heightMm && before.substrate === after.substrate)) return null

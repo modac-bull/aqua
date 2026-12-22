@@ -14,6 +14,9 @@ test('유목 회전으로 경계를 벗어나도 초안과 확정본을 보존�
   expect(session.rotatePlacement('wood1', Math.PI / 4)).toBe(true)
   const draft = session.placements
   expect(session.layoutCheck).toEqual({ ok: false, reason: 'bounds', id: 'wood1', side: 'front' })
+  expect(session.applyEdit()).toBe(false)
+  expect(session.editing).toBe(true)
+  expect(session.canUndo).toBe(true)
   expect(session.placements).toBe(draft)
   expect(session.placements[0].pose.rotationXYZRad[1]).toBeCloseTo(0.06 + Math.PI / 4)
   expect(session.snapshot()).toEqual(saved)
@@ -41,6 +44,7 @@ test('돌의 배율과 복제 수에 따라 물 용량을 갱신하고 용량이
   for (let i = 1; i < 56; i++) expect(session.duplicatePlacement('rock1')).not.toBeNull()
   const full = session.placements
   expect(session.layoutCheck).toEqual({ ok: false, reason: 'volume' })
+  expect(session.applyEdit()).toBe(false)
   expect(session.placements).toBe(full)
   expect(session.deletePlacement(copy)).toBe(true)
   expect(session.layoutCheck?.ok).toBe(true)
@@ -57,7 +61,10 @@ test('바닥을 높여 유영 공간이 사라지면 빈 어항의 초안을 유
     for (const x of [-0.15, 0.15]) for (const z of [-0.15, 0.15]) stroke.paint(x, z)
     expect(session.paintTerrain(stroke.patch)).toBe(true)
     expect(session.layoutCheck).toEqual(tool === 'raise' ? { ok: false, reason: 'swim' } : original)
+    if (tool === 'raise') expect(session.applyEdit()).toBe(false)
     expect(session.terrain.grid.heightMm).toEqual(Array(4).fill(tool === 'raise' ? 10 : 0))
     expect(session.snapshot().tank.terrain.heightMm).toEqual([0, 0, 0, 0])
   }
+  expect(session.applyEdit()).toBe(true)
+  expect(session.editing).toBe(false)
 })

@@ -11,6 +11,7 @@ const margin = 0.004
 const maxSpeed = 0.115
 // 두 틱 사이의 직선 보간이 구의 표면을 자르지 않도록 0.2mm를 남긴다.
 const padding = 0.0002
+const epsilon = 1e-9
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max))
 
@@ -55,29 +56,41 @@ function floorEnvelope({ bounds, grid, heightAt }: Terrain) {
 }
 
 export function hasSwimSpace(terrain: Terrain, obstacles: readonly Sphere[]) {
-  const { left, right, back, front, surface } = terrain.bounds
-  const width = right - left - 2 * fishRadius
-  const depth = front - back - 2 * fishRadius
-  const top = surface - fishRadius
   // 수면과 바닥에 동시에 닿을 때의 반올림 오차를 빈 공간으로 보지 않는다.
-  const epsilon = 1e-9
-  const limit = top - fishRadius - epsilon
-  if (width <= epsilon || depth <= epsilon || terrain.grid.heightMm.every(mm => mm / 1000 >= limit)) return false
+  const { left, right, back, front, surface } = terrain.bounds
+  const limit = surface - 2 * fishRadius - epsilon
+  if (right - left <= 2 * fishRadius + epsilon || front - back <= 2 * fishRadius + epsilon ||
+      terrain.grid.heightMm.every(mm => mm / 1000 >= limit)) return false
   // 수면 바로 아래가 전부 비어 있으면 지형 탐색을 생략한다.
   if (terrain.grid.heightMm.every(mm => mm / 1000 < limit) &&
       obstacles.every(o => o.y + o.radius + padding < limit)) return true
 
-  const floor = floorEnvelope(terrain)
+  return findSpace(terrain.bounds, obstacles, floorEnvelope(terrain)) !== null
+}
+
+type Point = Pick<Motion, 'x' | 'y' | 'z'>
+
+function findSpace(
+  { left, right, back, front, surface }: Terrain['bounds'], obstacles: readonly Sphere[],
+  floor: ReturnType<typeof floorEnvelope>, origin?: Point,
+) {
+  const width = right - left - 2 * fishRadius
+  const depth = front - back - 2 * fishRadius
+  const top = surface - fishRadius
   // 중앙과 양쪽 끝을 포함하고 48mm 통로를 놓치지 않도록 회피 여유 폭의 절반 이하로 나눈다.
   const cols = 2 * Math.ceil(width / margin)
   const rows = 2 * Math.ceil(depth / margin)
   const blocked: { low: number, high: number }[] = []
+  let nearest: Point | null = null
+  let distance2 = Infinity
   // 각 수직선에서 구들이 막는 높이 구간을 합쳐 중간에 남은 틈도 찾는다.
   for (let row = 0; row <= rows; row++) {
     const z = back + fishRadius + depth * row / rows
     const nearby = obstacles.filter(o => Math.abs(z - o.z) < o.radius + fishRadius + padding)
     for (let col = 0; col <= cols; col++) {
       const x = left + fishRadius + width * col / cols
+      const horizontal2 = origin ? (x - origin.x) ** 2 + (z - origin.z) ** 2 : 0
+      if (horizontal2 >= distance2) continue
       let y = floor(x, z) + fishRadius
       if (top - y <= epsilon) continue
       blocked.length = 0
@@ -88,14 +101,22 @@ export function hasSwimSpace(terrain: Terrain, obstacles: readonly Sphere[]) {
         if (o.y + h > y && o.y - h < top) blocked.push({ low: o.y - h, high: o.y + h })
       }
       blocked.sort((a, b) => a.low - b.low)
-      for (const { low, high } of blocked) {
-        if (low - y > epsilon) return true
-        y = Math.max(y, high)
+      for (let i = 0; i <= blocked.length; i++) {
+        const ceiling = blocked[i]?.low ?? top
+        if (ceiling - y > epsilon) {
+          if (!origin) return { x, y, z }
+          const height = clamp(origin.y, y, ceiling)
+          const d2 = horizontal2 + (height - origin.y) ** 2
+          if (d2 < distance2) {
+            nearest = { x, y: height, z }
+            distance2 = d2
+          }
+        }
+        if (blocked[i]) y = Math.max(y, blocked[i].high)
       }
-      if (top - y > epsilon) return true
     }
   }
-  return false
+  return nearest
 }
 
 // 예상 이동 구간에서 구에 닿는 경우에만 접근 속도를 줄이고 접선 방향은 유지한다.
@@ -138,6 +159,7 @@ export function createFishMover(terrain: Terrain, obstacles: readonly Sphere[]) 
   }
 
   return function move(f: Motion, seconds: number) {
+    const startX = f.x, startY = f.y, startZ = f.z
     for (const obstacle of obstacles) steer(f, obstacle)
     const x = clamp(f.x + f.vx * lookAhead, left + margin, right - margin)
     const z = clamp(f.z + f.vz * lookAhead, back + margin, front - margin)
@@ -155,7 +177,8 @@ export function createFishMover(terrain: Terrain, obstacles: readonly Sphere[]) 
     confine(f)
 
     // 겹친 충돌체의 한쪽을 벗어나면서 다른 쪽으로 들어갈 수 있다.
-    for (let pass = 0; pass < 4 + obstacles.length; pass++) {
+    for (let pass = 0; pass <= 4 + obstacles.length; pass++) {
+      if (f.y > top) break
       let clear = true
       for (const obstacle of obstacles) {
         const dx = f.x - obstacle.x
@@ -187,7 +210,21 @@ export function createFishMover(terrain: Terrain, obstacles: readonly Sphere[]) 
         f.vz -= nz * inward
         confine(f)
       }
-      if (clear) break
+      if (clear) return true
     }
+    // 편집으로 현재 수직선 전체가 막힌 경우에만 주변의 빈 영역을 탐색한다.
+    if (seconds === 0) {
+      const position = findSpace(bounds, obstacles, floor, { x: startX, y: startY, z: startZ })
+      if (!position) return false
+      Object.assign(f, position)
+    } else {
+      // 유영 중 막힌 지형에 들어서면 마지막 유효 위치에서 돌아선다.
+      f.x = startX
+      f.y = startY
+      f.z = startZ
+      f.vx = -f.vx
+      f.vz = -f.vz
+    }
+    return true
   }
 }

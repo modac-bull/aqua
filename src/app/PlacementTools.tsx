@@ -23,7 +23,9 @@ function RotateIcon({ right = false }) {
   )
 }
 
-export function PlacementTools({ session, selected, select, brush, setBrush }: Props & BrushProps) {
+export function PlacementTools({ session, selected, select, brush, setBrush, replay }: Props & BrushProps & {
+  replay(direction: 'undo' | 'redo'): void
+}) {
   const check = session.layoutCheck
   const counts = new Map<ModelId, number>()
   const labels = new Map<string, string>()
@@ -46,6 +48,21 @@ export function PlacementTools({ session, selected, select, brush, setBrush }: P
           </svg>
           지형 브러시
         </button>
+        <div className="edit-history" role="group" aria-label="편집 이력">
+          {(['undo', 'redo'] as const).map(direction => {
+            const undo = direction === 'undo'
+            const label = undo ? '실행 취소' : '다시 실행'
+            return (
+              <button key={direction} aria-label={label} title={label} onClick={() => replay(direction)}
+                disabled={undo ? !session.canUndo : !session.canRedo}>
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path transform={undo ? undefined : 'translate(24 0) scale(-1 1)'} d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v2" />
+                </svg>
+              </button>
+            )
+          })}
+        </div>
         {check && !check.ok && (
           <div className="layout-warning" role="status" aria-label="배치 검사">
             <strong>배치 적용 불가</strong>
@@ -100,7 +117,7 @@ function BrushPanel({ brush, setBrush }: Required<BrushProps>) {
 function Properties({ session, item, labels, select }: Omit<Props, 'selected'> & {
   item: Placement, labels: Map<string, string>
 }) {
-  const [confirming, setConfirming] = useState(false)
+  const [confirming, setConfirming] = useState<readonly Placement[]>()
   const [limit, setLimit] = useState(false)
   const { id, pose, parentId } = item
   const children = session.placements.filter(child => child.parentId === id)
@@ -119,8 +136,9 @@ function Properties({ session, item, labels, select }: Omit<Props, 'selected'> &
     else setLimit(true)
   }
   function remove() {
-    if (children.length && !confirming) setConfirming(true)
-    else if (session.deletePlacement(id)) select(null)
+    if (children.length && confirming !== session.placements) setConfirming(session.placements)
+    // 삭제를 되돌리면 같은 대상을 다시 선택할 수 있게 ID만 남긴다.
+    else if (session.deletePlacement(id)) select(id)
   }
 
   return (
@@ -129,13 +147,13 @@ function Properties({ session, item, labels, select }: Omit<Props, 'selected'> &
         <strong>{labels.get(id)}</strong>
         <button type="button" aria-label="선택 해제" onClick={() => select(null)}>×</button>
       </header>
-      {confirming ? (
+      {confirming === session.placements ? (
         <>
           <p role="alert">함께 삭제할 수초 {children.length}포기<br />
             {children.map(child => <span key={child.id}>{labels.get(child.id)}</span>)}
           </p>
           <div className="placement-actions">
-            <button autoFocus onClick={() => setConfirming(false)}>돌아가기</button>
+            <button autoFocus onClick={() => setConfirming(undefined)}>돌아가기</button>
             <button className="remove" onClick={remove}>함께 삭제</button>
           </div>
         </>

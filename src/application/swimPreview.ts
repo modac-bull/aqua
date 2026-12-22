@@ -10,7 +10,7 @@ const poseKeys = ['x', 'y', 'z', 'yaw', 'pitch', 'phase', 'amplitude', 'bend'] a
 export function createSwimPreview(
   seed: number, terrain: Terrain, obstacles: readonly Sphere[], residents: readonly Fish[], isEditing: () => boolean,
 ) {
-  const move = createFishMover(terrain, obstacles)
+  let move = createFishMover(terrain, obstacles)
   const fish = residents.map(({ id }, i) => {
     const phase = 2 * Math.PI * ((seed * 0.137 + i * 0.618) % 1)
     const previous = {
@@ -26,6 +26,26 @@ export function createSwimPreview(
   const snapshot = fish.map(item => item.previous)
   let tick = 0
   let remainder = 0
+
+  function applyLayout(terrain: Terrain, obstacles: readonly Sphere[]) {
+    const next = createFishMover(terrain, obstacles)
+    const changes = []
+    for (const { previous, current } of fish) {
+      const a = { ...previous }
+      const b = { ...current }
+      if (!next(a, 0) || !next(b, 0)) return false
+      if (a.x === previous.x && a.y === previous.y && a.z === previous.z &&
+          b.x === current.x && b.y === current.y && b.z === current.z) continue
+      changes.push({ previous, current, x: b.x, y: b.y, z: b.z })
+    }
+    // 새 장애물을 가로질러 보간하지 않도록 두 버퍼의 위치만 함께 바꾼다.
+    for (const { previous, current, x, y, z } of changes) {
+      Object.assign(previous, { x, y, z })
+      Object.assign(current, { x, y, z })
+    }
+    move = next
+    return true
+  }
 
   function step() {
     // 모든 개체가 같은 틱의 이웃을 보도록 먼저 버퍼를 복사한다.
@@ -69,7 +89,7 @@ export function createSwimPreview(
     remainder = 0
   }
 
-  return { fish, advance, resetAccumulator, get tick() { return tick }, get alpha() { return remainder / 1000 } }
+  return { fish, advance, resetAccumulator, applyLayout, get tick() { return tick }, get alpha() { return remainder / 1000 } }
 }
 
-export type SwimPreview = ReturnType<typeof createSwimPreview>
+export type SwimPreview = Omit<ReturnType<typeof createSwimPreview>, 'applyLayout'>
