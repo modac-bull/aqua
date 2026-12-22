@@ -9,15 +9,38 @@ export const swimHz = 30
 const lookAhead = 0.45
 const margin = 0.004
 const maxSpeed = 0.115
+// 두 틱 사이의 직선 보간이 구의 표면을 자르지 않도록 0.2mm를 남긴다.
+const padding = 0.0002
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max))
 
-// 몸 아래 지형의 가장 높은 정점을 미리 구한다. 한 틱의 이동과 셀 보간까지 여유를 둔다.
-function floorEnvelope({ bounds, grid }: Terrain) {
+// 한 틱의 이동까지 포함해 물고기 아래에서 가장 높은 지면을 구한다.
+function floorEnvelope({ bounds, grid, heightAt }: Terrain) {
   const { cols, rows, heightMm } = grid
   const reach = fishRadius + maxSpeed / swimHz
-  const dx = Math.ceil(reach * (cols - 1) / (bounds.right - bounds.left)) + 1
-  const dz = Math.ceil(reach * (rows - 1) / (bounds.front - bounds.back)) + 1
+  const stepX = (bounds.right - bounds.left) / (cols - 1)
+  const stepZ = (bounds.front - bounds.back) / (rows - 1)
+  // 성긴 격자에서는 먼 꼭짓점 대신 몸 아래 사각형과 각 칸이 겹치는 부분의 모서리를 읽는다.
+  if (stepX > reach || stepZ > reach) {
+    return (x: number, z: number) => {
+      const left = Math.max(bounds.left, x - reach)
+      const right = Math.min(bounds.right, x + reach)
+      const back = Math.max(bounds.back, z - reach)
+      const front = Math.min(bounds.front, z + reach)
+      const endCol = Math.ceil((right - bounds.left) / stepX)
+      const endRow = Math.ceil((front - bounds.back) / stepZ)
+      let highest = 0
+      for (let row = Math.floor((back - bounds.back) / stepZ); row <= endRow; row++) {
+        const pz = clamp(bounds.back + row * stepZ, back, front)
+        for (let col = Math.floor((left - bounds.left) / stepX); col <= endCol; col++) {
+          highest = Math.max(highest, heightAt(clamp(bounds.left + col * stepX, left, right), pz))
+        }
+      }
+      return highest
+    }
+  }
+  const dx = Math.ceil(reach / stepX) + 1
+  const dz = Math.ceil(reach / stepZ) + 1
   const heights = heightMm.map((h, i) => {
     const x = i % cols
     const z = Math.floor(i / cols)
@@ -29,6 +52,50 @@ function floorEnvelope({ bounds, grid }: Terrain) {
     return h
   })
   return createTerrain({ ...grid, heightMm: heights }, bounds).heightAt
+}
+
+export function hasSwimSpace(terrain: Terrain, obstacles: readonly Sphere[]) {
+  const { left, right, back, front, surface } = terrain.bounds
+  const width = right - left - 2 * fishRadius
+  const depth = front - back - 2 * fishRadius
+  const top = surface - fishRadius
+  // 수면과 바닥에 동시에 닿을 때의 반올림 오차를 빈 공간으로 보지 않는다.
+  const epsilon = 1e-9
+  const limit = top - fishRadius - epsilon
+  if (width <= epsilon || depth <= epsilon || terrain.grid.heightMm.every(mm => mm / 1000 >= limit)) return false
+  // 수면 바로 아래가 전부 비어 있으면 지형 탐색을 생략한다.
+  if (terrain.grid.heightMm.every(mm => mm / 1000 < limit) &&
+      obstacles.every(o => o.y + o.radius + padding < limit)) return true
+
+  const floor = floorEnvelope(terrain)
+  // 중앙과 양쪽 끝을 포함하고 48mm 통로를 놓치지 않도록 회피 여유 폭의 절반 이하로 나눈다.
+  const cols = 2 * Math.ceil(width / margin)
+  const rows = 2 * Math.ceil(depth / margin)
+  const blocked: { low: number, high: number }[] = []
+  // 각 수직선에서 구들이 막는 높이 구간을 합쳐 중간에 남은 틈도 찾는다.
+  for (let row = 0; row <= rows; row++) {
+    const z = back + fishRadius + depth * row / rows
+    const nearby = obstacles.filter(o => Math.abs(z - o.z) < o.radius + fishRadius + padding)
+    for (let col = 0; col <= cols; col++) {
+      const x = left + fishRadius + width * col / cols
+      let y = floor(x, z) + fishRadius
+      if (top - y <= epsilon) continue
+      blocked.length = 0
+      for (const o of nearby) {
+        const h2 = (o.radius + fishRadius + padding) ** 2 - (x - o.x) ** 2 - (z - o.z) ** 2
+        if (h2 <= 0) continue
+        const h = Math.sqrt(h2)
+        if (o.y + h > y && o.y - h < top) blocked.push({ low: o.y - h, high: o.y + h })
+      }
+      blocked.sort((a, b) => a.low - b.low)
+      for (const { low, high } of blocked) {
+        if (low - y > epsilon) return true
+        y = Math.max(y, high)
+      }
+      if (top - y > epsilon) return true
+    }
+  }
+  return false
 }
 
 // 예상 이동 구간에서 구에 닿는 경우에만 접근 속도를 줄이고 접선 방향은 유지한다.
@@ -94,8 +161,7 @@ export function createFishMover(terrain: Terrain, obstacles: readonly Sphere[]) 
         const dx = f.x - obstacle.x
         const dy = f.y - obstacle.y
         const dz = f.z - obstacle.z
-        // 두 틱 사이의 직선 보간이 구의 표면을 자르지 않도록 0.2mm를 남긴다.
-        const r = obstacle.radius + fishRadius + 0.0002
+        const r = obstacle.radius + fishRadius + padding
         const d2 = dx * dx + dy * dy + dz * dz
         if (d2 >= r * r) continue
         clear = false

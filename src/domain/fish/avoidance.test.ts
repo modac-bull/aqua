@@ -52,6 +52,18 @@ test('진행 방향 지형의 높이를 미리 읽고 몸 아래의 봉우리를
   expect(f.x).toBeGreaterThan(fishRadius)
 })
 
+test('격자 간격이 넓은 경사면에서는 물고기 아래의 높이만 반영한다', () => {
+  const slope = createTerrain({ ...terrain.grid, heightMm: [329, 0, 0, 0] }, bounds)
+  const move = createFishMover(slope, [])
+  const deep = { ...start, x: 0.2, z: 0.1, y: 0.05 }
+  move(deep, 0)
+  expect(deep.y).toBe(0.05)
+  const bank = { ...start, x: -0.1, z: -0.05, y: 0.01 }
+  move(bank, 0)
+  expect(bank.y - fishRadius).toBeGreaterThanOrEqual(slope.heightAt(bank.x - fishRadius, bank.z - fishRadius))
+  expect(bank.y + fishRadius).toBeLessThan(bounds.surface)
+})
+
 test('구체 정면에서 미리 비켜 가고 중심과 겹친 경우에도 복구한다', () => {
   const obstacle = { x: 0, y: 0.18, z: 0, radius: 0.03 }
   const move = createFishMover(terrain, [obstacle])

@@ -79,7 +79,7 @@ test.each(['stem-a', 'carpet-a', 'anubias-a'] as const)('%s의 뿌리는 고정�
   expect(copy.material).toBe(mesh.material)
 })
 
-test('실제 GLB 정점이 수조 안에 있고 돌·유목의 각 삼각형은 배치된 충돌 구체 안에 있다', async () => {
+test('실제 GLB가 수조와 충돌 구체 안에 있고 배율을 반영한 부피가 메타데이터와 맞는다', async () => {
   const models = new Map<string, Group>()
   for (const [id, path] of Object.entries(modelCatalog)) {
     const data = await readFile('public' + path)
@@ -101,6 +101,8 @@ test('실제 GLB 정점이 수조 안에 있고 돌·유목의 각 삼각형은 
       expect(spheres).toHaveLength(0)
       continue
     }
+    let volume = 0
+    const cross = new Vector3()
     model.traverse(mesh => {
       if (!(mesh instanceof Mesh)) return
       const position = mesh.geometry.getAttribute('position')
@@ -110,10 +112,13 @@ test('실제 GLB 정점이 수조 안에 있고 돌·유목의 각 삼각형은 
       const vertex = (i: number) => vertices[index ? index.getX(i) : i]
       for (let i = 0; i < (index?.count ?? position.count); i += 3) {
         const face = [vertex(i), vertex(i + 1), vertex(i + 2)]
+        volume += face[0].dot(cross.crossVectors(face[1], face[2])) / 6
         const covered = spheres.some(s => face.every(v =>
           Math.hypot(v.x - s.x, v.y - s.y, v.z - s.z) <= s.radius))
         if (!covered) throw new Error(`${id}의 ${i / 3}번째 삼각형이 충돌체를 벗어납니다.`)
       }
     })
+    expect(spheres.every(s => s.id === id)).toBe(true)
+    expect(spheres.reduce((sum, s) => sum + s.volumeL, 0)).toBeCloseTo(Math.abs(volume) * 1000, 5)
   }
 })

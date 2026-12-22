@@ -104,11 +104,12 @@ h1 {
 }
 
 .edit-tools {
+  position: relative;
   display: grid;
   gap: 0.5rem;
 }
 
-.edit-tools > *,
+.edit-tools > :is(select, button),
 .placement-panel {
   pointer-events: auto;
   padding: 0.75rem;
@@ -118,13 +119,39 @@ h1 {
   background: #101c19ed;
 }
 
-.edit-tools > * {
+.edit-tools > :is(select, button) {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   cursor: pointer;
   font: inherit;
   min-height: 2.75rem;
+}
+
+.layout-warning {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  width: min(12rem, 100vw - 18rem);
+  padding: 0.75rem;
+  border: 1px solid #edc58370;
+  border-radius: 1rem;
+  background: #211f19f2;
+  color: #e6ded1;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.layout-warning strong,
+.layout-warning span {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.layout-warning strong {
+  color: #ffd395;
+  font-size: 0.875rem;
 }
 
 .placement-panel {
@@ -272,6 +299,16 @@ h1 {
   .placement-panel {
     align-self: end;
     max-height: calc(100dvh - 14rem);
+  }
+
+  .layout-warning {
+    position: fixed;
+    inset: auto 1rem 5rem;
+    width: auto;
+  }
+
+  .placement-tools:has(.layout-warning) .placement-panel {
+    max-height: calc(100dvh - 21rem);
   }
 }
 

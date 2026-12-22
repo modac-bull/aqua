@@ -1,7 +1,7 @@
 import type { Clock, Fish, SaveV1, Tank } from '../contracts/generated/save-v1'
-import type { Sphere } from '../domain/fish/avoidance'
 import { duplicateItems, moveItem, rotateItem, scaleItem, type PlacementItem as Item } from '../domain/tank/edit'
 import { createEmptyTank, type EmptyTankInput } from '../domain/tank/emptyTank'
+import { checkLayout, type Collider } from '../domain/tank/layout'
 import type { Placement, TankContents } from '../domain/tank/placement'
 import { createTerrain, type Terrain } from '../domain/tank/terrain'
 import { applyTerrainPatch, createTerrainStroke, type TerrainBrush, type TerrainPatch } from '../domain/tank/terrainBrush'
@@ -20,11 +20,12 @@ type EditDraft = {
   items: readonly Item[]
   placements: readonly Placement[]
   fish: readonly Readonly<Fish>[]
+  check?: ReturnType<typeof checkLayout>
 }
 type Layout = {
   terrain(seed: number): Tank['terrain']
   populate(terrain: Terrain, seed: number): TankContents
-  obstacles(items: readonly Placement[]): readonly Sphere[]
+  obstacles(items: readonly Placement[]): readonly Collider[]
 }
 
 export type AquariumSession = Readonly<{
@@ -32,6 +33,7 @@ export type AquariumSession = Readonly<{
   placements: readonly Placement[]
   swim: SwimPreview
   editing: boolean
+  layoutCheck: ReturnType<typeof checkLayout> | null
   timePolicy: TimePolicy
   setTimePolicy(policy: TimePolicy): void
   beginEdit(): void
@@ -91,6 +93,7 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
   function change(edit: EditDraft, items: Item[]) {
     edit.items = items
     edit.placements = items.map(view)
+    edit.check = undefined
   }
   function transform(id: string, update: (item: Item, edit: EditDraft) => Item | null) {
     if (!draft) return false
@@ -107,6 +110,10 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
     get terrain() { return draft?.terrain ?? terrain },
     get placements() { return draft?.placements ?? placements },
     get editing() { return !!draft },
+    get layoutCheck() {
+      if (!draft) return null
+      return draft.check ??= checkLayout(draft.terrain, layout?.obstacles(draft.placements) ?? [])
+    },
     get timePolicy() {
       return { speed: world.clock.speed, paused: !!draft || world.clock.paused }
     },
@@ -135,6 +142,7 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
       const layout = { terrain: next, items: draft.items }
       let changed: Item[] | undefined
       if (next.grid.heightMm !== draft.terrain.grid.heightMm) {
+        draft.check = undefined
         for (const [index, item] of draft.items.entries()) {
           if (!isRooted(item)) continue
           const moved = moveItem(layout, item, null, item.pose.positionM)

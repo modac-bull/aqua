@@ -1,5 +1,5 @@
 import type { Fish, Pose } from '../contracts/generated/save-v1'
-import type { Sphere } from '../domain/fish/avoidance'
+import type { Collider } from '../domain/tank/layout'
 import type { ModelId, Placement, TankContents } from '../domain/tank/placement'
 import type { Terrain } from '../domain/tank/terrain'
 import type { Catalog } from '../domain/tank/validate'
@@ -37,20 +37,28 @@ const collisionSpheres = {
   ],
 } as const
 
-export function quietForestObstacles(items: readonly Placement[]): readonly Sphere[] {
-  const spheres: Sphere[] = []
-  for (const { assetId, pose } of items) {
+// 원본 GLB의 삼각형으로 구한 부피(L)를 각 충돌 구체의 부피에 비례해 나눈다.
+const modelVolumeL = { 'rock-a': 0.303252, 'wood-a': 0.426277 }
+
+export function quietForestObstacles(items: readonly Placement[]): readonly Collider[] {
+  const spheres: Collider[] = []
+  for (const { id, assetId, pose } of items) {
     if (assetId !== 'rock-a' && assetId !== 'wood-a') continue
     const [px, py, pz] = pose.positionM
     const [cx, cy, cz] = pose.rotationXYZRad.map(Math.cos)
     const [sx, sy, sz] = pose.rotationXYZRad.map(Math.sin)
     const scale = pose.scale / 1000
-    for (const [x, y, z, radius] of collisionSpheres[assetId]) {
+    const local = collisionSpheres[assetId]
+    const weight = local.reduce((sum, sphere) => sum + sphere[3] ** 3, 0)
+    const volume = modelVolumeL[assetId] * pose.scale ** 3
+    for (const [x, y, z, radius] of local) {
       // 장면의 XYZ 오일러 회전은 로컬 점에 Z → Y → X 순으로 적용한다.
       const x1 = cz * x - sz * y
       const y1 = sz * x + cz * y
       const z2 = cy * z - sy * x1
       spheres.push({
+        id,
+        volumeL: volume * radius ** 3 / weight,
         x: px + scale * (cy * x1 + sy * z),
         y: py + scale * (cx * y1 - sx * z2),
         z: pz + scale * (sx * y1 + cx * z2),

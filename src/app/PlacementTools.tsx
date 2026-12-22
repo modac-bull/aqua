@@ -6,6 +6,10 @@ import type { TerrainBrush } from '../domain/tank/terrainBrush'
 const names: Record<ModelId, string> = {
   'wood-a': '유목', 'rock-a': '돌', 'anubias-a': '활착 수초', 'carpet-a': '전경 수초', 'stem-a': '줄기 수초',
 }
+const sides = {
+  left: '왼쪽 유리 밖', right: '오른쪽 유리 밖', back: '뒤 유리 밖', front: '앞 유리 밖',
+  bottom: '수조 바닥 아래', top: '수조 위로 돌출',
+}
 
 type Props = { session: AquariumSession, selected?: Placement, select(id: string | null): void }
 type BrushProps = { brush?: TerrainBrush, setBrush(brush?: TerrainBrush): void }
@@ -20,6 +24,7 @@ function RotateIcon({ right = false }) {
 }
 
 export function PlacementTools({ session, selected, select, brush, setBrush }: Props & BrushProps) {
+  const check = session.layoutCheck
   const counts = new Map<ModelId, number>()
   const labels = new Map<string, string>()
   for (const { id, assetId } of session.placements) {
@@ -41,6 +46,19 @@ export function PlacementTools({ session, selected, select, brush, setBrush }: P
           </svg>
           지형 브러시
         </button>
+        {check && !check.ok && (
+          <div className="layout-warning" role="status" aria-label="배치 검사">
+            <strong>배치 적용 불가</strong>
+            {check.reason === 'bounds' && (
+              <>
+                <span>{labels.get(check.id)} · {sides[check.side]}</span>
+                {check.side === 'bottom' ? '바닥재를 높여 다시 놓거나 크기를 줄이세요.' : '안쪽으로 옮기거나 크기를 줄이세요.'}
+              </>
+            )}
+            {check.reason === 'volume' && '남은 물 용량이 없습니다. 바닥재를 낮추거나 돌과 유목을 줄이세요.'}
+            {check.reason === 'swim' && '물고기가 헤엄칠 공간이 없습니다. 바닥재를 낮추거나 통로를 넓히세요.'}
+          </div>
+        )}
       </div>
       {brush && <BrushPanel brush={brush} setBrush={setBrush} />}
       {selected && <Properties key={selected.id} session={session} item={selected} labels={labels} select={select} />}
