@@ -65,7 +65,7 @@ export function ViewControls({ children, editing, onToggleEdit }: Props) {
       <FullscreenButton />
       {editing && (
         <span className="camera-guide" role="status">
-          <strong>편집 중</strong> 드래그로 회전 · 휠로 줌 · 우클릭 드래그로 이동
+          <strong>편집 중</strong> 대상 드래그로 이동 · 빈 곳에서 회전 · 휠로 줌 · 우클릭 드래그로 시점 이동
         </span>
       )}
     </div>

@@ -222,9 +222,10 @@ test('편집 중에만 카메라를 조작하고 취소하면 정면 구도와 �
     }
   })
   async function drag(button: 'left' | 'right') {
-    await page.mouse.move(280, 160)
+    // 오브젝트를 건드리지 않는 빈 배경에서 카메라를 조작한다.
+    await page.mouse.move(55, 160)
     await page.mouse.down({ button })
-    await page.mouse.move(320, 185, { steps: 3 })
+    await page.mouse.move(95, 185, { steps: 3 })
     await page.mouse.up({ button })
   }
   const front = await view()
@@ -260,6 +261,120 @@ test('편집 중에만 카메라를 조작하고 취소하면 정면 구도와 �
     expect(resumed.school).toBe(front.school)
     expect(resumed.fish).not.toEqual(fixed.fish)
   }
+})
+
+test('유목 드래그와 변환은 수초를 동반하고 복제·삭제 후 취소하면 원래 배치로 돌아온다', async ({ page }) => {
+  await freezeWater(page)
+  await page.setViewportSize({ width: 1000, height: 600 })
+  await page.goto('/')
+  await waitForModels(page)
+  await waitForFish(page)
+  await advanceWater(page)
+  const original = await readPlacements(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.mouse.move(50, 120)
+  await button('편집').click()
+  await advanceWater(page)
+  const selected = page.getByRole('combobox', { name: '배치 선택' })
+  // 대각선 초기 구도에서 드러난 유목의 가지를 집는다.
+  const drag = async () => {
+    await page.mouse.move(587, 307)
+    await page.mouse.down()
+    await page.mouse.move(546, 308, { steps: 4 })
+    await advanceWater(page)
+  }
+  const moved = async () => {
+    const items = await readPlacements(page)
+    return items.filter(item => !original.some(old => old.id === item.id &&
+      old.matrix.every((v, i) => v === item.matrix[i]))).map(item => item.id).sort()
+  }
+  const family = ['leaf1', 'leaf2', 'leaf3', 'wood1']
+  await drag()
+  await expect(selected).toHaveValue('wood1')
+  expect(await moved()).toEqual(family)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await advanceWater(page)
+  expect(await moved()).toEqual([])
+  await drag()
+  await page.mouse.up()
+  const pose = () => page.evaluate(() => {
+    const wood = window.observedScene!.getObjectByName('wood1')!
+    return { x: wood.position.x, y: wood.position.y, yaw: wood.rotation.y, scale: wood.scale.toArray() }
+  })
+  const dropped = await pose()
+  expect(dropped.x).toBeLessThan(original.find(item => item.id === 'wood1')!.matrix[12])
+  await button('오른쪽 회전').click()
+  await button('배율 증가').click()
+  await advanceWater(page)
+  const changed = await pose()
+  expect(changed.yaw - dropped.yaw).toBeCloseTo(Math.PI / 12)
+  expect(changed.scale).toEqual([1.1, 1.1, 1.1])
+  expect(await moved()).toEqual(family)
+  await button('복제').click()
+  await advanceWater(page)
+  const id = await selected.inputValue()
+  const copies = await readPlacements(page)
+  expect(copies).toHaveLength(97)
+  expect(new Set(copies.map(item => item.id)).size).toBe(97)
+  expect(original.some(item => item.id === id)).toBe(false)
+  expect(copies.filter(item => item.parent === id)).toHaveLength(3)
+  await button('삭제').click()
+  await expect(page.getByRole('alert')).toContainText('활착 수초 6')
+  await button('돌아가기').click()
+  expect(await readPlacements(page)).toHaveLength(97)
+  await button('삭제').click()
+  await button('함께 삭제').click()
+  await advanceWater(page)
+  expect(await moved()).toEqual(family)
+  await button('편집 취소').click()
+  await advanceWater(page)
+  expect(await readPlacements(page)).toEqual(original)
+})
+
+test('활착 수초는 돌 표면에 놓을 때만 부모를 바꾸고 새 부모의 변환을 따른다', async ({ page }, info) => {
+  const dev = info.project.name === 'dev'
+  await freezeWater(page)
+  await page.setViewportSize({ width: 1000, height: 600 })
+  await page.goto(dev ? '/tests/e2e/scene.html' : '/')
+  await waitForModels(page)
+  await page.mouse.move(50, 120)
+  await page.getByRole('button', { name: '편집', exact: true }).click()
+  await advanceWater(page)
+  const plant = async () => (await readPlacements(page)).find(item => item.id === 'leaf1')!
+  const initial = await plant()
+  const draftParent = () => page.evaluate(() => window.testSession.placements.find(item => item.id === 'leaf1')!.parentId)
+  const drag = async () => {
+    // 유목 중앙의 활착 수초에서 왼쪽 큰 돌의 노출된 면까지 이동한다.
+    await page.mouse.move(569, 343)
+    await page.mouse.down()
+    await page.mouse.move(383, 331, { steps: 4 })
+    await advanceWater(page)
+  }
+  await drag()
+  expect((await plant()).parent).toBe('rock1')
+  if (dev) expect(await draftParent()).toBe('wood1')
+  // 마지막 이동 이벤트가 빠져도 실제로 놓은 위치에 표면이 없으면 복원한다.
+  await page.evaluate(() => {
+    window.addEventListener('pointermove', event => event.stopPropagation(), { capture: true, once: true })
+  })
+  await page.mouse.move(80, 250)
+  await page.mouse.up()
+  await advanceWater(page)
+  expect(await plant()).toEqual(initial)
+  await drag()
+  await page.mouse.up()
+  await advanceWater(page)
+  const attached = await plant()
+  expect(attached.parent).toBe('rock1')
+  if (dev) expect(await draftParent()).toBe('rock1')
+  await page.getByRole('combobox', { name: '배치 선택' }).selectOption('rock1')
+  await page.getByRole('button', { name: '왼쪽 회전' }).click()
+  await advanceWater(page)
+  expect((await plant()).matrix).not.toEqual(attached.matrix)
+  await page.getByRole('button', { name: '편집 취소' }).click()
+  await advanceWater(page)
+  expect(await plant()).toEqual(initial)
 })
 
 test('수초 84포기가 재질 3개를 공유하며 뿌리 위치를 유지한 채 흔들린다', async ({ page }, info) => {

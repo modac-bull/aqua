@@ -3,6 +3,7 @@ import { Component, createRef, type ReactNode } from 'react'
 import type { SwimPreview } from '../application/swimPreview'
 import type { Terrain } from '../domain/tank/terrain'
 import { NeonTetras } from './fish/NeonTetras'
+import { PlacementInput, type PlacementActions } from './PlacementInput'
 import { RenderStats } from './RenderStats'
 import { Scenery, type SceneryProps } from './Scenery'
 import { Studio } from './Studio'
@@ -29,7 +30,8 @@ type SceneProps = SceneryProps & {
   swim: SwimPreview
   fishUrl: string
   quality: { fps: FrameRate, dpr: number }
-  editing: boolean
+  editor?: PlacementActions
+  selectedId?: string
   children?: ReactNode
 }
 
@@ -63,7 +65,8 @@ export class TestScene extends Component<SceneProps> {
       )
     }
 
-    const { terrain, swim, placements, editing } = this.props
+    const { terrain, swim, placements, editor } = this.props
+    const editing = !!editor
     const widthCm = Math.round((terrain.bounds.right - terrain.bounds.left) * 100)
     const hasFish = showFish && swim.fish.length > 0
     const hasScenery = placements.length > 0
@@ -97,7 +100,8 @@ export class TestScene extends Component<SceneProps> {
             clock={this.water} fps={this.props.quality.fps} animated={animated || editing}
             onResume={hasFish ? swim.resetAccumulator : undefined}
           />
-          {hasScenery && <Scenery placements={placements} catalog={this.props.catalog} phase={showSway ? this.water.phase : undefined} />}
+          {(hasScenery || editing) && <Scenery placements={placements} catalog={this.props.catalog} phase={showSway ? this.water.phase : undefined} />}
+          {editor && <PlacementInput actions={editor} selectedId={this.props.selectedId} terrain={terrain} placements={placements} />}
           {(probe === 'light' || probe === 'dark') && <TransparencyProbe tank={terrain.bounds} />}
         </Canvas>
         {this.props.children}
