@@ -1,12 +1,14 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { Camera, InstancedMesh, Mesh, Scene } from 'three'
 import type { AquariumSession } from '../../src/application/session'
+import type { TerrainPatch } from '../../src/domain/tank/terrainBrush'
 import { measurePerformance } from './performance'
 
 declare global {
   interface Window {
     observedScene?: Scene
     testSession: AquariumSession
+    terrainPatches: TerrainPatch[]
     waterTimeMs: number
     pendingFrames: Set<number>
   }
@@ -377,6 +379,96 @@ test('활착 수초는 돌 표면에 놓을 때만 부모를 바꾸고 새 부�
   expect(await plant()).toEqual(initial)
 })
 
+test('지형 브러시는 한 획에 한 번만 지형과 뿌리를 바꾸며 취소하면 지면이 돌아온다', async ({ page }, info) => {
+  const dev = info.project.name === 'dev'
+  await freezeWater(page)
+  await page.setViewportSize({ width: 1000, height: 600 })
+  await page.goto(dev ? '/tests/e2e/scene.html' : '/')
+  await waitForModels(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const read = () => page.evaluate(() => {
+    const scene = window.observedScene!
+    const plant = scene.getObjectByName('front-left-5')!
+    const floor = (scene.getObjectByName('terrain') as Mesh).geometry
+    const positions = floor.getAttribute('position')
+    const colors = floor.getAttribute('color')
+    let height = 0
+    let tint = 0
+    for (let i = 0; i < positions.count; i++) {
+      height += positions.getY(i)
+      tint += colors.getX(i)
+    }
+    return { geometry: floor.uuid, height, tint, root: plant.position.y }
+  })
+  if (dev) await page.evaluate(() => {
+    const { paintTerrain } = window.testSession
+    window.terrainPatches = []
+    Object.assign(window.testSession, {
+      paintTerrain(patch: TerrainPatch) {
+        window.terrainPatches.push(patch)
+        return paintTerrain(patch)
+      },
+    })
+  })
+  await page.mouse.move(50, 120)
+  await button('편집').click()
+  await button('지형 브러시').click()
+  await advanceWater(page)
+  const original = await read()
+  // 전경 수초 뿌리에서 모래길 쪽으로 한 획을 그린다.
+  const drag = async () => {
+    await page.mouse.move(344, 423)
+    await page.mouse.down()
+    await page.mouse.move(433, 439, { steps: 4 })
+    await advanceWater(page)
+  }
+  await drag()
+  const preview = await read()
+  expect(preview.geometry).toBe(original.geometry)
+  expect(preview.height).toBeGreaterThan(original.height)
+  expect(preview.root).toBeGreaterThan(original.root)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await advanceWater(page)
+  expect(await read()).toEqual(original)
+  await drag()
+  if (dev) expect(await page.evaluate(() => window.terrainPatches.length)).toBe(0)
+  await page.mouse.up()
+  await advanceWater(page)
+  expect(await read()).toEqual(preview)
+  await button('자갈').click()
+  await drag()
+  await page.mouse.up()
+  await advanceWater(page)
+  const gravel = await read()
+  expect(gravel.geometry).toBe(original.geometry)
+  expect(gravel.tint).not.toBe(preview.tint)
+  expect(gravel.height).toBe(preview.height)
+  expect(gravel.root).toBe(preview.root)
+  if (dev) {
+    const result = await page.evaluate(() => {
+      const { terrain, placements } = window.testSession
+      const [x, y, z] = placements.find(item => item.id === 'front-left-5')!.pose.positionM
+      return {
+        root: y, surface: terrain.heightAt(x, z),
+        patches: window.terrainPatches.map(({ cells }) => ({
+          size: cells.length, unique: new Set(cells.map(c => c.index)).size,
+        })),
+      }
+    })
+    expect(result.root).toBe(preview.root)
+    expect(result.surface).toBe(preview.root)
+    expect(result.patches).toHaveLength(2)
+    for (const { size, unique } of result.patches) {
+      expect(size).toBeGreaterThan(0)
+      expect(size).toBe(unique)
+    }
+  }
+  await button('편집 취소').click()
+  await advanceWater(page)
+  expect(await read()).toEqual(original)
+})
+
 test('수초 84포기가 재질 3개를 공유하며 뿌리 위치를 유지한 채 흔들린다', async ({ page }, info) => {
   await freezeWater(page)
   const canvas = page.locator('canvas')
@@ -682,6 +774,29 @@ test('새 세션의 수조 규격과 생물 수가 화면과 접근성 설명에
     })).toEqual({ fish: false, surface: 0.27 })
     await expect(page.getByRole('img', { name: '빈 30cm 수조 정면' })).toBeVisible()
     await captureTank(page.locator('canvas'), info.outputPath('e01-empty.png'))
+    await page.setViewportSize({ width: 640, height: 360 })
+    await page.mouse.move(120, 160)
+    await page.getByRole('button', { name: '편집', exact: true }).click()
+    await page.getByRole('button', { name: '지형 브러시', exact: true }).click()
+    await readRenderCounts(page)
+    const png = await captureTank(page.locator('canvas'))
+    // 높이 0mm에서 바닥 유리가 모래를 뚫고 가로 줄무늬로 보이는지 검사한다.
+    const stripes = await page.evaluate(async data => {
+      const image = new Image()
+      image.src = 'data:image/png;base64,' + data
+      await image.decode()
+      const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')!
+      ctx.drawImage(image, 0, 0)
+      const pixels = ctx.getImageData(285, 250, 70, 16).data
+      let count = 0
+      for (let i = 70 * 4; i < pixels.length; i += 4) if (Math.abs(pixels[i] - pixels[i - 70 * 4]) > 45) count++
+      return count
+    }, png.toString('base64'))
+    expect(stripes).toBeLessThan(35)
+    const slider = page.getByRole('slider', { name: '브러시 반경' })
+    expect(await slider.evaluate(el => el.getBoundingClientRect().bottom <= el.closest('aside')!.getBoundingClientRect().bottom)).toBe(true)
+    await page.mouse.click(305, 258)
+    await expect.poll(() => page.evaluate(() => Math.max(...window.testSession.terrain.grid.heightMm))).toBe(10)
   }
 })
 

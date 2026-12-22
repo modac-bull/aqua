@@ -20,7 +20,8 @@ export function Tank({ bounds, showGlass = true, showWater = true, ripplePhase }
     <group>
       <mesh name="bottom" visible={showGlass} position={[0, bottom - glass / 2, 0]}>
         <boxGeometry args={[outerWidth, glass, depth + glass * 2]} />
-        <meshBasicMaterial fog={false} toneMapped={false}>
+        {/* 0mm 바닥재와 맞닿은 유리의 깊이만 뒤로 보내 줄무늬를 막는다. */}
+        <meshBasicMaterial fog={false} toneMapped={false} polygonOffset polygonOffsetUnits={2}>
           <GradientTexture
             stops={[0, 0.1, 0.22, 0.7, 0.86, 1]}
             colors={['#bce2cf', '#537e70', '#203c33', '#0e211c', '#618f7c', '#162a26']}

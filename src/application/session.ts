@@ -4,10 +4,17 @@ import { duplicateItems, moveItem, rotateItem, scaleItem, type PlacementItem as 
 import { createEmptyTank, type EmptyTankInput } from '../domain/tank/emptyTank'
 import type { Placement, TankContents } from '../domain/tank/placement'
 import { createTerrain, type Terrain } from '../domain/tank/terrain'
+import { applyTerrainPatch, createTerrainStroke, type TerrainBrush, type TerrainPatch } from '../domain/tank/terrainBrush'
 import { createSwimPreview, type SwimPreview } from './swimPreview'
 
 type World = Pick<SaveV1, 'tank' | 'clock' | 'ecosystem' | 'care'>
 type TimePolicy = Pick<Clock, 'speed' | 'paused'>
+export type TerrainStroke = ReturnType<typeof createTerrainStroke> & { rootIds: ReadonlySet<string> }
+
+function isRooted(item: Item) {
+  return 'parentId' in item && item.parentId === null
+}
+
 type EditDraft = {
   terrain: Terrain
   items: readonly Item[]
@@ -29,6 +36,8 @@ export type AquariumSession = Readonly<{
   setTimePolicy(policy: TimePolicy): void
   beginEdit(): void
   cancelEdit(): void
+  beginTerrainStroke(brush: TerrainBrush): TerrainStroke | null
+  paintTerrain(patch: TerrainPatch): boolean
   movePlacement(id: string, parentId: string | null, positionM: Placement['pose']['positionM']): boolean
   rotatePlacement(id: string, radians: number): boolean
   scalePlacement(id: string, scale: number): boolean
@@ -114,6 +123,30 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
       draft ??= { terrain, items, placements, fish: tank.fish }
     },
     cancelEdit() { draft = undefined },
+    beginTerrainStroke(brush) {
+      if (!draft) return null
+      const rootIds = new Set(draft.items.filter(isRooted).map(item => item.id))
+      return { ...createTerrainStroke(draft.terrain, brush), rootIds }
+    },
+    paintTerrain(patch) {
+      if (!draft) return false
+      const next = applyTerrainPatch(draft.terrain, patch)
+      if (!next) return false
+      const layout = { terrain: next, items: draft.items }
+      let changed: Item[] | undefined
+      if (next.grid.heightMm !== draft.terrain.grid.heightMm) {
+        for (const [index, item] of draft.items.entries()) {
+          if (!isRooted(item)) continue
+          const moved = moveItem(layout, item, null, item.pose.positionM)
+          if (!moved) continue
+          changed ??= draft.items.slice()
+          changed[index] = moved
+        }
+      }
+      draft.terrain = next
+      if (changed) change(draft, changed)
+      return true
+    },
     movePlacement(id, parentId, positionM) {
       return transform(id, (item, edit) => moveItem(edit, item, parentId, positionM))
     },

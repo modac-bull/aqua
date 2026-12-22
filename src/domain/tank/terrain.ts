@@ -35,7 +35,9 @@ export function createTerrain(grid: TerrainGrid, bounds: TankBounds) {
     }
   }
 
-  function heightAt(x: number, z: number) {
+  const read = (index: number) => heightMm[index]
+
+  function heightAt(x: number, z: number, sample = read) {
     if (!(x >= left && x <= right && z >= back && z <= front)) {
       throw new RangeError('지형을 벗어난 좌표입니다.')
     }
@@ -45,8 +47,8 @@ export function createTerrain(grid: TerrainGrid, bounds: TankBounds) {
     const col = Math.min(Math.floor(u), cols - 2)
     const row = Math.min(Math.floor(v), rows - 2)
     const i = row * cols + col
-    const backHeight = lerp(heightMm[i], heightMm[i + 1], u - col)
-    const frontHeight = lerp(heightMm[i + cols], heightMm[i + cols + 1], u - col)
+    const backHeight = lerp(sample(i), sample(i + 1), u - col)
+    const frontHeight = lerp(sample(i + cols), sample(i + cols + 1), u - col)
     return lerp(backHeight, frontHeight, v - row) / 1000
   }
 

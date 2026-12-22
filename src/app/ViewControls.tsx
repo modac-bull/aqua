@@ -5,9 +5,9 @@ import { FullscreenButton } from './FullscreenButton'
 
 const idleMs = 4000
 
-type Props = { children: ReactNode, editing: boolean, onToggleEdit(): void }
+type Props = { children: ReactNode, editing: boolean, brushing: boolean, onToggleEdit(): void }
 
-export function ViewControls({ children, editing, onToggleEdit }: Props) {
+export function ViewControls({ children, editing, brushing, onToggleEdit }: Props) {
   const panel = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -65,7 +65,9 @@ export function ViewControls({ children, editing, onToggleEdit }: Props) {
       <FullscreenButton />
       {editing && (
         <span className="camera-guide" role="status">
-          <strong>편집 중</strong> 대상 드래그로 이동 · 빈 곳에서 회전 · 휠로 줌 · 우클릭 드래그로 시점 이동
+          <strong>편집 중</strong>
+          {brushing ? '바닥을 드래그 · Esc로 한 획 취소 · 빈 곳에서 회전 · 휠로 줌'
+            : '대상 드래그로 이동 · 빈 곳에서 회전 · 휠로 줌 · 우클릭 드래그로 시점 이동'}
         </span>
       )}
     </div>

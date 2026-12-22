@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import type { AquariumSession } from '../application/session'
 import type { ModelId, Placement } from '../domain/tank/placement'
+import type { TerrainBrush } from '../domain/tank/terrainBrush'
 
 const names: Record<ModelId, string> = {
   'wood-a': '유목', 'rock-a': '돌', 'anubias-a': '활착 수초', 'carpet-a': '전경 수초', 'stem-a': '줄기 수초',
 }
 
 type Props = { session: AquariumSession, selected?: Placement, select(id: string | null): void }
+type BrushProps = { brush?: TerrainBrush, setBrush(brush?: TerrainBrush): void }
 
 function RotateIcon({ right = false }) {
   return (
@@ -17,7 +19,7 @@ function RotateIcon({ right = false }) {
   )
 }
 
-export function PlacementTools({ session, selected, select }: Props) {
+export function PlacementTools({ session, selected, select, brush, setBrush }: Props & BrushProps) {
   const counts = new Map<ModelId, number>()
   const labels = new Map<string, string>()
   for (const { id, assetId } of session.placements) {
@@ -27,12 +29,53 @@ export function PlacementTools({ session, selected, select }: Props) {
   }
   return (
     <div className="placement-tools">
-      <select aria-label="배치 선택" value={selected?.id ?? ''} onChange={e => select(e.target.value || null)}>
-        <option value="">{labels.size ? '배치 선택' : '배치 없음'}</option>
-        {Array.from(labels, ([id, label]) => <option key={id} value={id}>{label}</option>)}
-      </select>
+      <div className="edit-tools">
+        <select aria-label="배치 선택" value={selected?.id ?? ''} onChange={e => select(e.target.value || null)}>
+          <option value="">{labels.size ? '배치 선택' : '배치 없음'}</option>
+          {Array.from(labels, ([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select>
+        <button aria-pressed={!!brush} onClick={() => setBrush(brush ? undefined : { tool: 'raise', radiusMm: 30 })}>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2 17c4-1 5-9 10-9s5 8 10 9M3 20h18M5 8c2-2 4-4 7-4s5 2 7 4" />
+          </svg>
+          지형 브러시
+        </button>
+      </div>
+      {brush && <BrushPanel brush={brush} setBrush={setBrush} />}
       {selected && <Properties key={selected.id} session={session} item={selected} labels={labels} select={select} />}
     </div>
+  )
+}
+
+function BrushPanel({ brush, setBrush }: Required<BrushProps>) {
+  const { tool, radiusMm } = brush
+  return (
+    <aside className="placement-panel brush-panel" aria-label="지형 브러시 설정">
+      <header>
+        <strong>지형 브러시</strong>
+        <button aria-label="브러시 닫기" onClick={() => setBrush()}>×</button>
+      </header>
+      <p>높이 · 한 획에 최대 10mm</p>
+      <div className="placement-actions">
+        <button aria-pressed={tool === 'raise'} onClick={() => setBrush({ tool: 'raise', radiusMm })}>높이기</button>
+        <button aria-pressed={tool === 'lower'} onClick={() => setBrush({ tool: 'lower', radiusMm })}>낮추기</button>
+      </div>
+      <p>바닥재</p>
+      <div className="placement-actions">
+        {([['sand', '모래'], ['soil', '소일'], ['gravel', '자갈']] as const).map(([id, name]) => (
+          <button key={id} aria-pressed={tool === id} onClick={() => setBrush({ tool: id, radiusMm })}>
+            <span className={id} />{name}
+          </button>
+        ))}
+      </div>
+      <label>
+        <span>반경</span><span>{radiusMm}mm</span>
+        <input type="range" aria-label="브러시 반경" aria-valuetext={radiusMm + 'mm'}
+          min={10} max={60} step={5} value={radiusMm}
+          onChange={event => setBrush({ tool, radiusMm: event.currentTarget.valueAsNumber })} />
+      </label>
+    </aside>
   )
 }
 

@@ -2,12 +2,14 @@ import { Canvas } from '@react-three/fiber'
 import { Component, createRef, type ReactNode } from 'react'
 import type { SwimPreview } from '../application/swimPreview'
 import type { Terrain } from '../domain/tank/terrain'
+import type { TerrainBrush } from '../domain/tank/terrainBrush'
 import { NeonTetras } from './fish/NeonTetras'
 import { PlacementInput, type PlacementActions } from './PlacementInput'
 import { RenderStats } from './RenderStats'
 import { Scenery, type SceneryProps } from './Scenery'
 import { Studio } from './Studio'
 import { Tank } from './Tank'
+import { TerrainInput, type TerrainActions } from './TerrainInput'
 import { TerrainMesh } from './TerrainMesh'
 import { TransparencyProbe } from './TransparencyProbe'
 import { Bubbles } from './water/Bubbles'
@@ -25,12 +27,15 @@ const showBubbles = showWater && settings?.get('bubbles') !== 'off'
 const showFish = settings?.get('fish') !== 'off'
 const showSway = settings?.get('sway') !== 'off'
 
+export type EditorActions = PlacementActions & TerrainActions
+
 type SceneProps = SceneryProps & {
   terrain: Terrain
   swim: SwimPreview
   fishUrl: string
   quality: { fps: FrameRate, dpr: number }
-  editor?: PlacementActions
+  editor?: EditorActions
+  brush?: TerrainBrush
   selectedId?: string
   children?: ReactNode
 }
@@ -65,7 +70,7 @@ export class TestScene extends Component<SceneProps> {
       )
     }
 
-    const { terrain, swim, placements, editor } = this.props
+    const { terrain, swim, placements, editor, brush } = this.props
     const editing = !!editor
     const widthCm = Math.round((terrain.bounds.right - terrain.bounds.left) * 100)
     const hasFish = showFish && swim.fish.length > 0
@@ -93,7 +98,8 @@ export class TestScene extends Component<SceneProps> {
             showWater={showWater}
             ripplePhase={showRipples ? this.water.phase : undefined}
           />
-          <TerrainMesh terrain={terrain} causticPhase={showCaustics ? this.water.phase : undefined} />
+          <TerrainMesh key={terrain.grid.cols + 'x' + terrain.grid.rows} terrain={terrain}
+            causticPhase={showCaustics ? this.water.phase : undefined} />
           {showBubbles && <Bubbles terrain={terrain} phase={this.water.phase} />}
           {hasFish && <NeonTetras url={this.props.fishUrl} swim={swim} />}
           <WaterMotion
@@ -101,7 +107,9 @@ export class TestScene extends Component<SceneProps> {
             onResume={hasFish ? swim.resetAccumulator : undefined}
           />
           {(hasScenery || editing) && <Scenery placements={placements} catalog={this.props.catalog} phase={showSway ? this.water.phase : undefined} />}
-          {editor && <PlacementInput actions={editor} selectedId={this.props.selectedId} terrain={terrain} placements={placements} />}
+          {editor && (brush
+            ? <TerrainInput actions={editor} terrain={terrain} brush={brush} />
+            : <PlacementInput actions={editor} selectedId={this.props.selectedId} terrain={terrain} placements={placements} />)}
           {(probe === 'light' || probe === 'dark') && <TransparencyProbe tank={terrain.bounds} />}
         </Canvas>
         {this.props.children}

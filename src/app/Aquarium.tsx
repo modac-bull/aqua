@@ -3,9 +3,9 @@ import { useStore } from 'zustand'
 import { createStore } from 'zustand/vanilla'
 import type { AquariumSession } from '../application/session'
 import type { Placement } from '../domain/tank/placement'
+import type { TerrainBrush } from '../domain/tank/terrainBrush'
 import { modelCatalog, neonTetraUrl } from '../presets/quietForestModels'
-import { TestScene } from '../scene/TestScene'
-import type { PlacementActions } from '../scene/PlacementInput'
+import { TestScene, type EditorActions } from '../scene/TestScene'
 import { PlacementTools } from './PlacementTools'
 import { ViewControls } from './ViewControls'
 import './style.css'
@@ -16,16 +16,22 @@ const presets = [
   { name: 'High', fps: 60, dpr: 1.25 },
 ] as const
 
-type ViewState = { quality: (typeof presets)[number], editing: boolean, selected?: Placement }
+type ViewState = {
+  quality: (typeof presets)[number]
+  editing: boolean
+  selected?: Placement
+  terrain: AquariumSession['terrain']
+  brush?: TerrainBrush
+}
 
 export function Aquarium({ session }: { session: AquariumSession }) {
-  const [view] = useState(() => createStore<ViewState>(() => ({ quality: presets[1], editing: session.editing })))
-  const quality = useStore(view, state => state.quality)
-  const editing = useStore(view, state => state.editing)
-  const selected = useStore(view, state => state.selected)
-  const editor = useMemo<PlacementActions>(() => {
+  const [view] = useState(() => createStore<ViewState>(() => ({
+    quality: presets[1], editing: session.editing, terrain: session.terrain,
+  })))
+  const { quality, editing, selected, terrain, brush } = useStore(view)
+  const editor = useMemo<EditorActions>(() => {
     function select(id: string | null) {
-      view.setState({ selected: session.placements.find(item => item.id === id) })
+      view.setState({ selected: session.placements.find(item => item.id === id), brush: undefined })
     }
     return {
       select,
@@ -34,22 +40,29 @@ export function Aquarium({ session }: { session: AquariumSession }) {
         select(id)
         return true
       },
+      beginTerrainStroke: session.beginTerrainStroke,
+      paintTerrain(patch) {
+        if (!session.paintTerrain(patch)) return false
+        view.setState({ terrain: session.terrain })
+        return true
+      },
     }
   }, [session, view])
 
   function toggleEdit() {
     if (session.editing) session.cancelEdit()
     else session.beginEdit()
-    view.setState({ editing: session.editing, selected: undefined })
+    view.setState({ editing: session.editing, terrain: session.terrain, selected: undefined, brush: undefined })
   }
 
   return (
     <TestScene
-      terrain={session.terrain} placements={session.placements} catalog={modelCatalog} swim={session.swim}
+      terrain={terrain} placements={session.placements} catalog={modelCatalog} swim={session.swim} brush={brush}
       fishUrl={neonTetraUrl} quality={quality} editor={editing ? editor : undefined} selectedId={selected?.id}
     >
-      {editing && <PlacementTools session={session} selected={selected} select={editor.select} />}
-      <ViewControls editing={editing} onToggleEdit={toggleEdit}>
+      {editing && <PlacementTools session={session} selected={selected} select={editor.select} brush={brush}
+        setBrush={brush => view.setState({ brush, selected: undefined })} />}
+      <ViewControls editing={editing} brushing={!!brush} onToggleEdit={toggleEdit}>
         <select
           aria-label="화면 품질"
           title="화면 품질"

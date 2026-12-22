@@ -1,11 +1,11 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useLayoutEffect, useRef } from 'react'
-import { Group, Plane, Raycaster, Vector2, Vector3, type Object3D } from 'three'
+import { Group, Plane, Vector3, type Object3D } from 'three'
 import type { AquariumSession } from '../application/session'
 import type { Placement } from '../domain/tank/placement'
 import type { Terrain } from '../domain/tank/terrain'
 import { setPlacementPose } from './modelPlacement'
-import { watchPageVisibility } from './pageVisibility'
+import { bindEditPointer } from './editPointer'
 
 export type PlacementActions = {
   select(id: string | null): void
@@ -48,117 +48,68 @@ export function PlacementInput({ actions, selectedId, terrain, placements }: Pro
 
   useLayoutEffect(() => {
     const marker = handle.current!
-    const ray = new Raycaster()
-    const pointer = new Vector2()
     const plane = new Plane(new Vector3(0, 1, 0))
     const offset = new Vector3()
     const point = new Vector3()
     const { left, right, back, front } = terrain.bounds
-    const cursor = canvas.style.cursor
-    let drag: {
-      pointerId: number, node: Group, item: Placement, parent: Object3D,
-      x: number, y: number, surfaces: Object3D[]
-    } | null = null
-
-    function aim(event: PointerEvent) {
-      const box = canvas.getBoundingClientRect()
-      pointer.set(2 * (event.clientX - box.left) / box.width - 1, 1 - 2 * (event.clientY - box.top) / box.height)
-      ray.setFromCamera(pointer, camera)
-    }
-
-    function start(event: PointerEvent) {
-      if (drag || event.button !== 0 || !event.isPrimary || event.ctrlKey || event.metaKey || event.shiftKey) return
+    return bindEditPointer(canvas, camera, (ray, event) => {
       const root = scene.getObjectByName('scenery')
       if (!root) return
-      aim(event)
       const grab = marker.visible && ray.intersectObject(marker).length > 0
       const hit = grab ? null : ray.intersectObject(root)[0]
       const node = grab ? selected.current : owner(hit?.object ?? null)
       const item = placements.find(item => item.id === node?.name)
       if (!item || !node?.parent) return
-      // OrbitControls보다 먼저 잡은 드래그만 소비한다.
-      event.stopImmediatePropagation()
-      canvas.setPointerCapture(event.pointerId)
+      const parent = node.parent
       actions.select(item.id)
       // 드래그를 시작할 때만 돌·유목 모델을 모은다. 같은 그룹의 활착 수초는 제외한다.
       const surfaces = item.parentId ? root.children
         .filter(group => group.userData.assetId === 'rock-a' || group.userData.assetId === 'wood-a')
         .flatMap(group => group.children.filter(child => !child.userData.placementId)) : []
-      drag = { pointerId: event.pointerId, node, item, parent: node.parent, x: event.clientX, y: event.clientY, surfaces }
       plane.constant = -(hit?.point.y ?? marker.position.y)
       offset.copy(hit?.point ?? ray.ray.intersectPlane(plane, point) ?? marker.position).sub(node.position)
       canvas.style.cursor = 'grabbing'
-    }
-
-    function preview(event: PointerEvent) {
-      if (!drag || event.pointerId !== drag.pointerId) return
-      const { node, item } = drag
-      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 3) {
-        restore()
-        canvas.style.cursor = 'grabbing'
-        return
-      }
-      aim(event)
       let valid = false
-      if (item.parentId === null) {
-        if (ray.ray.intersectPlane(plane, point)) {
-          const { x, z } = point.sub(offset)
-          if (x >= left && x <= right && z >= back && z <= front) {
-            node.position.set(x, terrain.heightAt(x, z), z)
-            valid = true
-          }
-        }
-      } else {
-        const hit = ray.intersectObjects(drag.surfaces)[0]
-        const target = owner(hit?.object ?? null)
-        if (target) {
-          if (node.parent !== target) target.add(node)
-          node.position.copy(target.worldToLocal(hit.point))
-          valid = true
-        }
+      const restore = () => {
+        if (node.parent !== parent) parent.add(node)
+        setPlacementPose(node, item.pose)
       }
-      if (!valid) restore()
-      canvas.style.cursor = valid ? 'grabbing' : 'not-allowed'
-      return valid
-    }
 
-    function restore() {
-      if (!drag) return
-      if (drag.node.parent !== drag.parent) drag.parent.add(drag.node)
-      setPlacementPose(drag.node, drag.item.pose)
-    }
-
-    function finish(event?: PointerEvent) {
-      if (!drag || (event && event.pointerId !== drag.pointerId)) return
-      const { pointerId, node, item } = drag
-      if (event?.type !== 'pointerup' || !preview(event) ||
-          !actions.move(item.id, node.parent?.userData.placementId ?? null, node.position.toArray())) restore()
-      drag = null
-      canvas.style.cursor = cursor
-      if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId)
-    }
-
-    function escape(event: KeyboardEvent) {
-      if (!drag || event.key !== 'Escape') return
-      event.stopPropagation()
-      event.preventDefault()
-      finish()
-    }
-    const controller = new AbortController()
-    const options = { signal: controller.signal, capture: true }
-    canvas.addEventListener('pointerdown', start, options)
-    canvas.addEventListener('pointermove', preview, options)
-    canvas.addEventListener('pointerup', finish, options)
-    canvas.addEventListener('pointercancel', finish, options)
-    canvas.addEventListener('lostpointercapture', finish, options)
-    window.addEventListener('keydown', escape, options)
-    window.addEventListener('blur', () => finish(), { signal: controller.signal })
-    const unwatch = watchPageVisibility(visible => { if (!visible) finish() })
-    return () => {
-      controller.abort()
-      unwatch()
-      finish()
-    }
+      return {
+        move(ray, next) {
+          valid = false
+          if (Math.hypot(next.clientX - event.clientX, next.clientY - event.clientY) < 3) {
+            restore()
+            canvas.style.cursor = 'grabbing'
+            return
+          }
+          if (item.parentId === null) {
+            if (ray.ray.intersectPlane(plane, point)) {
+              const { x, z } = point.sub(offset)
+              if (x >= left && x <= right && z >= back && z <= front) {
+                node.position.set(x, terrain.heightAt(x, z), z)
+                valid = true
+              }
+            }
+          } else {
+            const hit = ray.intersectObjects(surfaces)[0]
+            const target = owner(hit?.object ?? null)
+            if (target) {
+              if (node.parent !== target) target.add(node)
+              node.position.copy(target.worldToLocal(hit.point))
+              valid = true
+            }
+          }
+          if (!valid) restore()
+          canvas.style.cursor = valid ? 'grabbing' : 'not-allowed'
+        },
+        finish(commit) {
+          if (!commit || !valid || !actions.move(item.id, node.parent?.userData.placementId ?? null, node.position.toArray())) {
+            restore()
+          }
+        },
+      }
+    })
   }, [actions, camera, canvas, placements, scene, terrain])
 
   return (

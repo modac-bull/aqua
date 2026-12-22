@@ -1,7 +1,7 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three'
 import type { Terrain } from '../domain/tank/terrain'
-import { terrainGeometry } from './terrainGeometry'
+import { syncTerrain, terrainGeometry } from './terrainGeometry'
 import { causticTexture } from './water/caustics'
 import { caustics, type WaterPhase } from './water/shaders'
 
@@ -38,9 +38,14 @@ function grainPixels() {
 type TerrainProps = { terrain: Terrain, causticPhase?: WaterPhase }
 
 export function TerrainMesh({ terrain, causticPhase }: TerrainProps) {
-  const geometry = useMemo(() => terrainGeometry(terrain), [terrain])
+  const [geometry] = useState(() => terrainGeometry(terrain))
+  const previous = useRef(terrain)
   const grains = useMemo(() => grainPixels(), [])
   const pattern = useMemo(() => causticPhase && causticTexture(), [causticPhase])
+  useLayoutEffect(() => {
+    if (previous.current !== terrain) syncTerrain(geometry, previous.current, terrain)
+    previous.current = terrain
+  }, [geometry, terrain])
   useEffect(() => () => geometry.dispose(), [geometry])
   useEffect(() => () => pattern?.dispose(), [pattern])
   return (
