@@ -16,7 +16,7 @@ type PlacementModel = Readonly<{
 )>
 
 type Species = Readonly<{ id: Fish['speciesId'], kind: 'fish' } & (
-  | { url: string, scale: 1, radiusM: number }
+  | { name: string, url: string, scale: 1, radiusM: number }
   | { url: null }
 )>
 

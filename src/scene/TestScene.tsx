@@ -3,6 +3,7 @@ import { Component, createRef, type ReactNode } from 'react'
 import type { SwimPreview } from '../application/swimPreview'
 import type { Terrain } from '../domain/tank/terrain'
 import type { TerrainBrush } from '../domain/tank/terrainBrush'
+import { FishInput } from './fish/FishInput'
 import { NeonTetras } from './fish/NeonTetras'
 import { PlacementInput, type PlacementActions } from './PlacementInput'
 import { RenderStats } from './RenderStats'
@@ -27,14 +28,15 @@ const showBubbles = showWater && settings?.get('bubbles') !== 'off'
 const showFish = settings?.get('fish') !== 'off'
 const showSway = settings?.get('sway') !== 'off'
 
-export type EditorActions = PlacementActions & TerrainActions
+export type EditorActions = PlacementActions & TerrainActions & { selectFish(id: string): void }
+export type EditTool = TerrainBrush | { tool: 'fish', id?: string }
 
 type SceneProps = SceneryProps & {
   terrain: Terrain
   swim: SwimPreview
   quality: { fps: FrameRate, dpr: number }
   editor?: EditorActions
-  brush?: TerrainBrush
+  tool?: EditTool
   selectedId?: string
   children?: ReactNode
 }
@@ -69,10 +71,10 @@ export class TestScene extends Component<SceneProps> {
       )
     }
 
-    const { terrain, swim, placements, catalog, editor, brush } = this.props
+    const { terrain, swim, placements, catalog, editor, tool } = this.props
     const editing = !!editor
     const widthCm = Math.round((terrain.bounds.right - terrain.bounds.left) * 100)
-    const hasFish = showFish && swim.fish.length > 0
+    const hasFish = showFish && swim.hasSchool
     const hasScenery = placements.length > 0
     const animated = showRipples || showCaustics || showBubbles || hasFish || (showSway && hasScenery)
     const description = hasFish ? `네온테트라 ${swim.fish.length}마리가 헤엄치는`
@@ -106,9 +108,11 @@ export class TestScene extends Component<SceneProps> {
             onResume={hasFish ? swim.resetAccumulator : undefined}
           />
           {(hasScenery || editing) && <Scenery placements={placements} catalog={catalog} phase={showSway ? this.water.phase : undefined} />}
-          {editor && (brush
-            ? <TerrainInput actions={editor} terrain={terrain} brush={brush} />
-            : <PlacementInput actions={editor} selectedId={this.props.selectedId} terrain={terrain} placements={placements} />)}
+          {editor && !tool &&
+            <PlacementInput actions={editor} selectedId={this.props.selectedId} terrain={terrain} placements={placements} />}
+          {editor && tool && (tool.tool === 'fish'
+            ? showFish && <FishInput swim={swim} id={tool.id} select={editor.selectFish} />
+            : <TerrainInput actions={editor} terrain={terrain} brush={tool} />)}
           {(probe === 'light' || probe === 'dark') && <TransparencyProbe tank={terrain.bounds} />}
         </Canvas>
         {this.props.children}

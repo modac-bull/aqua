@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react'
 import { useStore } from 'zustand'
 import { createStore } from 'zustand/vanilla'
 import type { AquariumSession } from '../application/session'
-import type { TerrainBrush } from '../domain/tank/terrainBrush'
-import { TestScene, type EditorActions } from '../scene/TestScene'
+import { TestScene, type EditorActions, type EditTool } from '../scene/TestScene'
 import { PlacementTools } from './PlacementTools'
 import { ViewControls } from './ViewControls'
 import './style.css'
@@ -19,21 +18,22 @@ type ViewState = {
   editing: boolean
   selectedId?: string
   terrain: AquariumSession['terrain']
-  brush?: TerrainBrush
+  tool?: EditTool
 }
 
 export function Aquarium({ session }: { session: AquariumSession }) {
   const [view] = useState(() => createStore<ViewState>(() => ({
     quality: presets[1], editing: session.editing, terrain: session.terrain,
   })))
-  const { quality, editing, selectedId, terrain, brush } = useStore(view)
+  const { quality, editing, selectedId, terrain, tool } = useStore(view)
   const selected = selectedId ? session.placements.find(item => item.id === selectedId) : undefined
   const editor = useMemo<EditorActions>(() => {
     function select(id: string | null) {
-      view.setState({ selectedId: id ?? undefined, brush: undefined })
+      view.setState({ selectedId: id ?? undefined, tool: undefined })
     }
     return {
       select,
+      selectFish(id) { view.setState({ tool: { tool: 'fish', id }, selectedId: undefined }) },
       move(id, parentId, position) {
         if (!session.movePlacement(id, parentId, position)) return false
         select(id)
@@ -56,17 +56,17 @@ export function Aquarium({ session }: { session: AquariumSession }) {
     if (action === 'begin') session.beginEdit()
     else if (action === 'cancel') session.cancelEdit()
     else if (!session.applyEdit()) return
-    view.setState({ editing: session.editing, terrain: session.terrain, selectedId: undefined, brush: undefined })
+    view.setState({ editing: session.editing, terrain: session.terrain, selectedId: undefined, tool: undefined })
   }
 
   return (
     <TestScene
-      terrain={terrain} placements={session.placements} catalog={session.catalog} swim={session.swim} brush={brush}
+      terrain={terrain} placements={session.placements} catalog={session.catalog} swim={session.swim} tool={tool}
       quality={quality} editor={editing ? editor : undefined} selectedId={selected?.id}
     >
-      {editing && <PlacementTools session={session} selected={selected} select={editor.select} brush={brush} replay={replay}
-        setBrush={brush => view.setState({ brush, selectedId: undefined })} />}
-      <ViewControls editing={editing} brushing={!!brush} onToggleEdit={() => edit(editing ? 'cancel' : 'begin')}>
+      {editing && <PlacementTools session={session} selected={selected} select={editor.select} tool={tool} replay={replay}
+        setTool={tool => view.setState({ tool, selectedId: undefined })} />}
+      <ViewControls editing={editing} tool={tool} onToggleEdit={() => edit(editing ? 'cancel' : 'begin')}>
         <select
           aria-label="화면 품질"
           title="화면 품질"

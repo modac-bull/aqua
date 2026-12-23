@@ -1,13 +1,14 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { watchPageVisibility } from '../scene/pageVisibility'
+import type { EditTool } from '../scene/TestScene'
 import { AmbientSound } from './AmbientSound'
 import { FullscreenButton } from './FullscreenButton'
 
 const idleMs = 4000
 
-type Props = { children: ReactNode, editing: boolean, brushing: boolean, onToggleEdit(): void }
+type Props = { children: ReactNode, editing: boolean, tool?: EditTool, onToggleEdit(): void }
 
-export function ViewControls({ children, editing, brushing, onToggleEdit }: Props) {
+export function ViewControls({ children, editing, tool, onToggleEdit }: Props) {
   const panel = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -66,7 +67,8 @@ export function ViewControls({ children, editing, brushing, onToggleEdit }: Prop
       {editing && (
         <span className="camera-guide" role="status">
           <strong>편집 중</strong>
-          {brushing ? '바닥을 드래그 · Esc로 한 획 취소 · 빈 곳에서 회전 · 휠로 줌'
+          {tool?.tool === 'fish' ? '물고기를 눌러 선택 · 빈 곳에서 회전 · 휠로 줌'
+            : tool ? '바닥을 드래그 · Esc로 한 획 취소 · 빈 곳에서 회전 · 휠로 줌'
             : '대상 드래그로 이동 · 빈 곳에서 회전 · 휠로 줌 · 우클릭 드래그로 시점 이동'}
         </span>
       )}

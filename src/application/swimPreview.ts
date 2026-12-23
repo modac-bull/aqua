@@ -1,7 +1,8 @@
 import type { Fish } from '../contracts/generated/save-v1'
-import { createFishMover, swimHz as hz, type Sphere } from '../domain/fish/avoidance'
+import { createFishMover, fishRadius, swimHz as hz, type Sphere } from '../domain/fish/avoidance'
+import { maxFishCount } from '../domain/fish/residents'
 import { explore, flock, schoolPhase } from '../domain/fish/steering'
-import { advancePose, limitSlip } from '../domain/fish/swim'
+import { advancePose, initialSwimPose, limitSlip } from '../domain/fish/swim'
 import type { Terrain } from '../domain/tank/terrain'
 
 const maxAcceleration = 0.24
@@ -11,26 +12,35 @@ export function createSwimPreview(
   seed: number, terrain: Terrain, obstacles: readonly Sphere[], residents: readonly Fish[], isEditing: () => boolean,
 ) {
   let move = createFishMover(terrain, obstacles)
-  const fish = residents.map(({ id }, i) => {
-    const phase = 2 * Math.PI * ((seed * 0.137 + i * 0.618) % 1)
+  // 초안과 이력에 남은 같은 개체는 삭제 전의 두 보간 위치를 그대로 쓴다.
+  const motions = new WeakMap<Fish, ReturnType<typeof spawn>>()
+  function spawn(fish: Fish, place: typeof move) {
+    const { id } = fish
     const previous = {
-      x: (i % 4 - 1.5) * 0.061 + 0.014 * Math.cos(phase),
-      y: 0.19 + Math.floor(i / 4) * 0.045 + 0.011 * Math.sin(phase),
-      z: 0.112 + 0.011 * Math.sin(phase),
+      ...initialSwimPose(seed, id, terrain.bounds),
       vx: 0.055, vy: 0, vz: 0,
-      yaw: 0, pitch: 0, phase, amplitude: 0.002, bend: 0,
+      yaw: 0, pitch: 0, amplitude: 0.002, bend: 0,
     }
-    move(previous, 0)
-    return { id, previous, current: { ...previous }, phase }
-  })
-  const snapshot = fish.map(item => item.previous)
+    if (!place(previous, 0)) throw new RangeError('물고기가 헤엄칠 수 있는 공간이 없습니다.')
+    const motion = { id, previous, current: { ...previous }, phase: previous.phase }
+    motions.set(fish, motion)
+    return motion
+  }
+  let fish = residents.map(item => spawn(item, move))
+  let preview: typeof fish | undefined
+  let snapshot = fish.map(item => item.previous)
   let tick = 0
   let remainder = 0
+
+  function previewFish(residents: readonly Fish[], terrain: Terrain, obstacles: readonly Sphere[]) {
+    let place: typeof move | undefined
+    preview = residents.map(item => motions.get(item) ?? spawn(item, place ??= createFishMover(terrain, obstacles)))
+  }
 
   function applyLayout(terrain: Terrain, obstacles: readonly Sphere[]) {
     const next = createFishMover(terrain, obstacles)
     const changes = []
-    for (const { previous, current } of fish) {
+    for (const { previous, current } of preview ?? fish) {
       const a = { ...previous }
       const b = { ...current }
       if (!next(a, 0) || !next(b, 0)) return false
@@ -44,6 +54,11 @@ export function createSwimPreview(
       Object.assign(current, { x, y, z })
     }
     move = next
+    if (preview) {
+      fish = preview
+      preview = undefined
+      snapshot = fish.map(item => item.previous)
+    }
     return true
   }
 
@@ -89,7 +104,14 @@ export function createSwimPreview(
     remainder = 0
   }
 
-  return { fish, advance, resetAccumulator, applyLayout, get tick() { return tick }, get alpha() { return remainder / 1000 } }
+  return {
+    advance, resetAccumulator, applyLayout, previewFish, capacity: maxFishCount, radius: fishRadius,
+    cancelPreview() { preview = undefined },
+    get fish() { return preview ?? fish },
+    get hasSchool() { return fish.length > 0 || preview !== undefined },
+    get tick() { return tick },
+    get alpha() { return remainder / 1000 },
+  }
 }
 
-export type SwimPreview = Omit<ReturnType<typeof createSwimPreview>, 'applyLayout'>
+export type SwimPreview = Omit<ReturnType<typeof createSwimPreview>, 'applyLayout' | 'previewFish' | 'cancelPreview'>

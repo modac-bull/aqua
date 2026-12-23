@@ -1,11 +1,13 @@
-import type { Fish, Pose } from '../contracts/generated/save-v1'
+import type { Pose } from '../contracts/generated/save-v1'
 import { fishRadius } from '../domain/fish/avoidance'
+import { newFish } from '../domain/fish/residents'
+import { randomFor } from '../domain/random'
 import { createCatalog, placementModel, placementScale } from '../domain/tank/catalog'
 import type { ModelId, TankContents } from '../domain/tank/placement'
 import type { Terrain } from '../domain/tank/terrain'
 
 export const neonTetra = {
-  id: 'neon-tetra', kind: 'fish', url: '/assets/models/neon-tetra.glb', scale: 1, radiusM: fishRadius,
+  id: 'neon-tetra', kind: 'fish', name: '네온테트라', url: '/assets/models/neon-tetra.glb', scale: 1, radiusM: fishRadius,
 } as const
 
 export const quietForestCatalog = createCatalog([
@@ -78,12 +80,7 @@ export function populateQuietForest(terrain: Terrain, seed: number): TankContent
   // 군락마다 별도의 난수열을 사용해 한쪽 식재 수를 바꿔도 다른 쪽을 유지한다.
   function patch(id: string, asset: 'stem-a' | 'carpet-a', x: number, z: number,
     count: number, step: number, size: number) {
-    let state = seed
-    for (const char of id) state = Math.imul(state, 31) + char.charCodeAt(0)
-    const random = () => {
-      state = (Math.imul(state, 1664525) + 1013904223) >>> 0
-      return state / 2 ** 32
-    }
+    const random = randomFor(seed, id)
     for (let i = 0; i < count; i++) {
       ground(`${id}-${i}`, asset, x + step * (i + 0.4 * (random() - 0.5)),
         z + 0.024 * (random() - 0.5), random() * 2 * Math.PI, size * (0.7 + 0.4 * random()))
@@ -103,8 +100,6 @@ export function populateQuietForest(terrain: Terrain, seed: number): TankContent
   patch('path-left', 'carpet-a', -0.093, 0.005, 4, 0.018, 0.86)
   patch('path-right', 'carpet-a', 0.09, -0.024, 4, -0.016, 0.9)
 
-  const fish = Array.from({ length: 10 }, (_, i): Fish => ({
-    id: `f${i + 1}`, speciesId: neonTetra.id, ageSec: 0, satiety: 1, stress: 0,
-  }))
+  const fish = Array.from({ length: 10 }, (_, i) => newFish(`f${i + 1}`, neonTetra.id))
   return { hardscape, plants, fish }
 }

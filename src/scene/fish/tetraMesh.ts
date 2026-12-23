@@ -28,8 +28,7 @@ function lerp(a: number, b: number, alpha: number) {
 export function createTetras(model: Group, swim: SwimPreview) {
   const group = new Group()
   group.name = model.name
-  const count = swim.fish.length
-  const wave = new InstancedBufferAttribute(new Float32Array(count * 3), 3).setUsage(DynamicDrawUsage)
+  const wave = new InstancedBufferAttribute(new Float32Array(swim.capacity * 3), 3).setUsage(DynamicDrawUsage)
   const parts: InstancedMesh[] = []
   model.traverse(node => {
     if (!(node instanceof Mesh)) return
@@ -40,7 +39,8 @@ export function createTetras(model: Group, swim: SwimPreview) {
       material.depthWrite = false
       material.forceSinglePass = true
     }
-    const part = new InstancedMesh(node.geometry, material, count)
+    const part = new InstancedMesh(node.geometry, material, swim.capacity)
+    part.count = swim.fish.length
     part.name = node.name
     part.frustumCulled = false
     part.instanceMatrix.setUsage(DynamicDrawUsage)
@@ -52,7 +52,7 @@ export function createTetras(model: Group, swim: SwimPreview) {
 
   function update() {
     const { fish, alpha } = swim
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < fish.length; i++) {
       const { previous: a, current: b } = fish[i]
       rotation.set(0, lerp(a.yaw, b.yaw, alpha), lerp(a.pitch, b.pitch, alpha))
       matrix.makeRotationFromEuler(rotation).setPosition(
@@ -63,7 +63,10 @@ export function createTetras(model: Group, swim: SwimPreview) {
         lerp(a.amplitude, b.amplitude, alpha), lerp(a.bend, b.bend, alpha))
     }
     wave.needsUpdate = true
-    for (const part of parts) part.instanceMatrix.needsUpdate = true
+    for (const part of parts) {
+      part.count = fish.length
+      part.instanceMatrix.needsUpdate = true
+    }
   }
 
   return { group, update, dispose: () => parts.forEach(part => part.dispose()) }

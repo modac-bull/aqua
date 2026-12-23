@@ -45,6 +45,9 @@ function placeholder(id: AssetId) {
 }
 
 export async function loadModel(id: AssetId, url: string | undefined, signal: AbortSignal) {
+  // StrictMode가 같은 작업에서 바로 해제하는 장면은 파일을 요청하지 않는다.
+  await Promise.resolve()
+  if (signal.aborted) return
   try {
     if (!url) throw new Error('카탈로그에서 모델을 찾을 수 없습니다.')
     const response = await fetch(url, { signal })

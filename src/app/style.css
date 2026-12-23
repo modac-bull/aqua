@@ -106,6 +106,7 @@ h1 {
 .edit-tools {
   position: relative;
   display: grid;
+  grid-template-columns: auto auto;
   gap: 0.5rem;
 }
 
@@ -121,8 +122,7 @@ h1 {
 }
 
 .edit-history {
-  position: absolute;
-  left: calc(100% + 0.5rem);
+  grid-area: 1 / 2;
   display: flex;
   padding: 0;
 }
@@ -297,7 +297,90 @@ h1 {
   cursor: pointer;
 }
 
+.fish-panel {
+  display: grid;
+  gap: 0.625rem;
+  width: 14rem;
+}
+
+.fish-panel label,
+.fish-quantity {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.fish-panel label {
+  flex: 1;
+  color: #a5d9bc;
+  font-size: 0.8125rem;
+}
+
+.fish-panel :is(select, input) {
+  flex: 1;
+  width: 0;
+  height: 2rem;
+  box-sizing: border-box;
+  padding-inline: 0.5rem;
+  border: 1px solid #e5eae42b;
+  background: #0d1815;
+  color: #e2f6f3;
+  border-radius: 0.625rem;
+  font: inherit;
+}
+
+.fish-panel .remove,
+.fish-quantity button {
+  font-size: inherit;
+}
+
+.fish-quantity button {
+  padding-inline: 0.875rem;
+  background: #295542;
+  border-color: #8cd6b077;
+}
+
+.fish-choice {
+  padding-top: 0.75rem;
+  border-top: 1px solid #e5eae426;
+}
+
+.fish-panel dl {
+  display: flex;
+  justify-content: space-around;
+  text-align: center;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.fish-panel dt {
+  color: #a5d9bc;
+  font-size: 0.75rem;
+}
+
+.fish-panel dd {
+  margin: 0;
+}
+
+.fish-panel p {
+  margin: 0;
+  color: #ffd395;
+}
+
 @media (max-height: 26rem) {
+  .fish-panel {
+    max-height: calc(100dvh - 7rem);
+    gap: 0.25rem;
+  }
+
+  .fish-panel dl {
+    line-height: 1.4;
+  }
+
+  .fish-choice {
+    padding-top: 0.25rem;
+  }
+
   .brush-panel p,
   .brush-panel label {
     margin: 0.25rem 0;
@@ -306,6 +389,10 @@ h1 {
 }
 
 @media (max-width: 55rem) {
+  .fish-panel {
+    width: 12rem;
+  }
+
   .camera-guide {
     display: none;
   }

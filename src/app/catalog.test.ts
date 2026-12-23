@@ -69,7 +69,7 @@ test('장면 구성 전에 누락된 모델과 잘못된 부착면, 모델이 �
   const layout = quietForest.layout
   const incomplete = new Map(catalog)
   incomplete.delete('wood-a')
-  expect(() => createSession({ ...quietForest, layout: { ...layout, catalog: incomplete } })).toThrow(/wood-a/)
+  expect(() => createSession({ ...quietForest, catalog: incomplete })).toThrow(/wood-a/)
   const contents = layout.populate(createSession(quietForest).terrain, quietForest.seed)
   const start = () => createSession({ ...quietForest, layout: { ...layout, populate: () => contents } })
   for (const speciesId of ['guppy', 'corydoras'] as const) {

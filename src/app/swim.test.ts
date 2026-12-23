@@ -212,6 +212,34 @@ test('복귀를 반복해도 남은 시간만 버리고 현재 틱과 다음 틱
   expect(swim.fish).toEqual(uninterrupted.fish)
 })
 
+test('개체를 전부 지우고 한도까지 추가해도 몸통과 지느러미 버퍼를 재사용한다', async () => {
+  const data = await readFile('public' + neonTetra.url)
+  const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, '')
+  const session = createSession(quietForest)
+  const { swim } = session
+  const tetras = createTetras(scene, swim)
+  const body = tetras.group.getObjectByName('body') as InstancedMesh
+  const fins = tetras.group.getObjectByName('fins') as InstancedMesh
+  const buffer = body.instanceMatrix
+  const wave = body.geometry.getAttribute('swim')
+  session.beginEdit()
+  for (const fish of session.fish) session.deleteFish(fish.id)
+  tetras.update()
+  expect([body.count, fins.count]).toEqual([0, 0])
+  session.addFish('neon-tetra', 128)
+  tetras.update()
+  expect([body.count, fins.count]).toEqual([128, 128])
+  expect(body.instanceMatrix).toBe(buffer)
+  expect(fins.instanceMatrix.array).toEqual(buffer.array)
+  expect(fins.geometry.getAttribute('swim')).toBe(wave)
+  expect(wave.getX(127)).toBeCloseTo(swim.fish[127].current.phase)
+  session.cancelEdit()
+  tetras.update()
+  expect([body.count, fins.count]).toEqual([10, 10])
+  tetras.dispose()
+  disposeModel(scene)
+})
+
 test('GLB의 꼬리 기부는 몸과 겹치며 열 마리의 몸통과 지느러미는 같은 변환과 파형을 따른다', async () => {
   const data = await readFile('public' + neonTetra.url)
   const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, '')

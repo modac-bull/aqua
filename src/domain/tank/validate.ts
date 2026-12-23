@@ -1,4 +1,5 @@
 import type { Hardscape, Tank } from '../../contracts/generated/save-v1'
+import { maxFishCount } from '../fish/residents'
 import { tankBounds, tankSizes } from './dimensions'
 import { createTerrain, type Terrain } from './terrain'
 
@@ -14,8 +15,10 @@ export function validateTank(tank: Tank, catalog: Catalog) {
 }
 
 export function validateContents(tank: Tank, terrain: Terrain, catalog: Catalog) {
+  if (tank.fish.length > maxFishCount) throw new RangeError('물고기 수량이 저장 한도를 초과합니다.')
   const ids = new Set<string>()
   for (const { id } of [...tank.hardscape, ...tank.plants, ...tank.fish]) {
+    if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) throw new RangeError('잘못된 개체 ID입니다.')
     if (ids.has(id)) throw new RangeError(`개체 ID ${id}가 중복됩니다.`)
     ids.add(id)
   }
@@ -39,7 +42,11 @@ export function validateContents(tank: Tank, terrain: Terrain, catalog: Catalog)
       }
     }
   }
-  for (const { id, speciesId } of tank.fish) {
+  for (const { id, speciesId, ageSec, satiety, stress } of tank.fish) {
     if (catalog.get(speciesId)?.kind !== 'fish') throw new RangeError(`${id}의 어종이 카탈로그에 없습니다. (${speciesId})`)
+    if (!Number.isSafeInteger(ageSec) || ageSec < 0 ||
+        ![satiety, stress].every(value => Number.isFinite(value) && value >= 0 && value <= 1)) {
+      throw new RangeError(`${id}의 나이·포만감·스트레스가 유효하지 않습니다.`)
+    }
   }
 }

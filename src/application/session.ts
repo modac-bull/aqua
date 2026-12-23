@@ -1,4 +1,5 @@
-import type { Clock, SaveV1, Tank } from '../contracts/generated/save-v1'
+import type { Clock, Fish, SaveV1, Tank } from '../contracts/generated/save-v1'
+import { canAddFish, newFish } from '../domain/fish/residents'
 import type { ModelCatalog } from '../domain/tank/catalog'
 import { duplicateItems, moveItem, rotateItem, scaleItem, type PlacementItem as Item } from '../domain/tank/edit'
 import { createEmptyTank, type EmptyTankInput } from '../domain/tank/emptyTank'
@@ -23,13 +24,13 @@ type EditDraft = ReturnType<typeof createEditHistory>
 type Layout = {
   terrain(seed: number): Tank['terrain']
   populate(terrain: Terrain, seed: number): TankContents
-  catalog: ModelCatalog
 }
 
 export type AquariumSession = Readonly<{
   catalog: ModelCatalog
   terrain: Terrain
   placements: readonly Placement[]
+  fish: readonly Readonly<Fish>[]
   swim: SwimPreview
   editing: boolean
   layoutCheck: ReturnType<typeof checkLayout> | null
@@ -49,13 +50,15 @@ export type AquariumSession = Readonly<{
   scalePlacement(id: string, scale: number): boolean
   duplicatePlacement(id: string): string | null
   deletePlacement(id: string): boolean
+  addFish(speciesId: Fish['speciesId'], count: number): boolean
+  deleteFish(id: string): boolean
   snapshot(): World
 }>
 
-export function createSession(input: EmptyTankInput & { layout?: Layout }): AquariumSession {
+export function createSession(input: EmptyTankInput & { layout?: Layout, catalog?: ModelCatalog }): AquariumSession {
   const { tank, bounds } = createEmptyTank(input)
   const { layout } = input
-  const catalog: ModelCatalog = layout?.catalog ?? new Map()
+  const catalog: ModelCatalog = input.catalog ?? new Map()
   if (layout) tank.terrain = layout.terrain(tank.seed)
   let terrain = createTerrain(tank.terrain, bounds)
   let items: readonly Item[] = []
@@ -92,12 +95,14 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
   let draft: EditDraft | undefined
   const obstacles = (items: readonly Placement[]) => placementObstacles(catalog, items)
   const swim = createSwimPreview(tank.seed, terrain, obstacles(placements), tank.fish, () => !!draft)
-  let sequence = 0
-  function nextId() {
+  // 시작 ID는 삭제 후에도 예약하고 이후 발급한 번호는 편집 취소 시에도 되감지 않는다.
+  const initialIds = new Set([tank.id, ...items.map(item => item.id), ...tank.fish.map(fish => fish.id)])
+  const sequence = { copy: 0, f: 0 }
+  function nextId(prefix: 'copy' | 'f' = 'copy') {
     let id: string
     do {
-      id = `copy${++sequence}`
-    } while (id === tank.id || items.some(item => item.id === id) || tank.fish.some(fish => fish.id === id))
+      id = `${prefix}${++sequence[prefix]}`
+    } while (initialIds.has(id))
     return id
   }
   function transform(id: string, label: string, update: (item: Item, edit: EditDraft) => Item | null) {
@@ -114,6 +119,7 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
     swim,
     get terrain() { return draft?.terrain ?? terrain },
     get placements() { return draft?.placements ?? placements },
+    get fish() { return draft?.fish ?? tank.fish },
     get editing() { return !!draft },
     get layoutCheck() { return draft?.validation.result ?? null },
     get canUndo() { return draft?.canUndo ?? false },
@@ -133,11 +139,12 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
     },
     beginEdit() {
       // 바뀌지 않은 배치와 지형은 공유하고 임시 정지는 확정 시계에 쓰지 않는다.
-      draft ??= createEditHistory({ terrain, items, placements }, view, obstacles)
+      draft ??= createEditHistory({ terrain, items, placements, fish: tank.fish }, view, obstacles, swim.previewFish)
     },
     applyEdit() {
       if (!draft || !draft.validation.result.ok) return false
       if (!swim.applyLayout(draft.terrain, draft.validation.obstacles)) return false
+      if (draft.fish !== tank.fish) tank.fish = draft.fish.slice()
       if (draft.terrain !== terrain) {
         terrain = draft.terrain
         const { heightMm, substrate } = terrain.grid
@@ -152,7 +159,10 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
       draft = undefined
       return true
     },
-    cancelEdit() { draft = undefined },
+    cancelEdit() {
+      swim.cancelPreview()
+      draft = undefined
+    },
     beginTerrainStroke(brush) {
       if (!draft) return null
       const rootIds = new Set(draft.items.filter(isRooted).map(item => item.id))
@@ -184,6 +194,17 @@ export function createSession(input: EmptyTankInput & { layout?: Layout }): Aqua
         if (item.id === id || ('parentId' in item && item.parentId === id)) patches.push(itemPatch(i, item, null))
       }
       return draft.execute('삭제', patches)
+    },
+    addFish(speciesId, count) {
+      if (!draft || !canAddFish(catalog, speciesId, count, draft.fish.length) || !draft.validation.result.ok) return false
+      const start = draft.fish.length
+      const patches = Array.from({ length: count }, (_, i) => itemPatch(start + i, null, newFish(nextId('f'), speciesId)))
+      return draft.execute('물고기 추가', patches)
+    },
+    deleteFish(id) {
+      if (!draft) return false
+      const index = draft.fish.findIndex(fish => fish.id === id)
+      return index >= 0 && draft.execute('물고기 삭제', [itemPatch(index, draft.fish[index], null)])
     },
     snapshot: () => structuredClone(world),
   }

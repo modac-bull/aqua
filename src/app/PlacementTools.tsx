@@ -3,6 +3,8 @@ import type { AquariumSession } from '../application/session'
 import { placementModel } from '../domain/tank/catalog'
 import type { ModelId, Placement } from '../domain/tank/placement'
 import type { TerrainBrush } from '../domain/tank/terrainBrush'
+import type { EditTool } from '../scene/TestScene'
+import { FishPanel } from './FishPanel'
 
 const sides = {
   left: '왼쪽 유리 밖', right: '오른쪽 유리 밖', back: '뒤 유리 밖', front: '앞 유리 밖',
@@ -10,7 +12,6 @@ const sides = {
 }
 
 type Props = { session: AquariumSession, selected?: Placement, select(id: string | null): void }
-type BrushProps = { brush?: TerrainBrush, setBrush(brush?: TerrainBrush): void }
 
 function RotateIcon({ right = false }) {
   return (
@@ -21,9 +22,12 @@ function RotateIcon({ right = false }) {
   )
 }
 
-export function PlacementTools({ session, selected, select, brush, setBrush, replay }: Props & BrushProps & {
+export function PlacementTools({ session, selected, select, tool, setTool, replay }: Props & {
+  tool?: EditTool
+  setTool(tool?: EditTool): void
   replay(direction: 'undo' | 'redo'): void
 }) {
+  const brush = tool?.tool === 'fish' ? undefined : tool
   const check = session.layoutCheck
   const counts = new Map<ModelId, number>()
   const labels = new Map<string, string>()
@@ -39,12 +43,21 @@ export function PlacementTools({ session, selected, select, brush, setBrush, rep
           <option value="">{labels.size ? '배치 선택' : '배치 없음'}</option>
           {Array.from(labels, ([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
-        <button aria-pressed={!!brush} onClick={() => setBrush(brush ? undefined : { tool: 'raise', radiusMm: 30 })}>
+        <button aria-pressed={!!brush} onClick={() => setTool(brush ? undefined : { tool: 'raise', radiusMm: 30 })}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
             <path d="M2 17c4-1 5-9 10-9s5 8 10 9M3 20h18M5 8c2-2 4-4 7-4s5 2 7 4" />
           </svg>
           지형 브러시
+        </button>
+        <button aria-pressed={tool?.tool === 'fish'}
+          onClick={() => setTool(tool?.tool === 'fish' ? undefined : { tool: 'fish', id: session.fish[0]?.id })}>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M7 12c5-8 11-7 15 0-4 7-10 8-15 0L2 7v10l5-5Z" />
+            <circle cx="17" cy="11" r="1" fill="currentColor" stroke="none" />
+          </svg>
+          물고기
         </button>
         <div className="edit-history" role="group" aria-label="편집 이력">
           {(['undo', 'redo'] as const).map(direction => {
@@ -75,13 +88,15 @@ export function PlacementTools({ session, selected, select, brush, setBrush, rep
           </div>
         )}
       </div>
-      {brush && <BrushPanel brush={brush} setBrush={setBrush} />}
+      {brush && <BrushPanel brush={brush} setBrush={setTool} />}
+      {tool?.tool === 'fish' && <FishPanel session={session} id={tool.id}
+        select={id => setTool({ tool: 'fish', id })} close={() => setTool()} />}
       {selected && <Properties key={selected.id} session={session} item={selected} labels={labels} select={select} />}
     </div>
   )
 }
 
-function BrushPanel({ brush, setBrush }: Required<BrushProps>) {
+function BrushPanel({ brush, setBrush }: { brush: TerrainBrush, setBrush(brush?: TerrainBrush): void }) {
   const { tool, radiusMm } = brush
   return (
     <aside className="placement-panel brush-panel" aria-label="지형 브러시 설정">

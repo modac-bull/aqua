@@ -1,3 +1,5 @@
+import { randomFor } from '../random'
+import type { TankBounds } from '../tank/dimensions'
 import type { Motion } from './steering'
 
 export type SwimPose = {
@@ -6,6 +8,27 @@ export type SwimPose = {
   phase: number
   amplitude: number
   bend: number
+}
+
+export function initialSwimPose(seed: number, id: string, bounds: TankBounds) {
+  // 고요한 숲의 기본 열 마리는 목록 순서가 바뀌어도 원래 정면 구도에서 출발한다.
+  if (/^f([1-9]|10)$/.test(id)) {
+    const i = Number(id.slice(1)) - 1
+    const phase = 2 * Math.PI * ((seed * 0.137 + i * 0.618) % 1)
+    return {
+      x: (i % 4 - 1.5) * 0.061 + 0.014 * Math.cos(phase),
+      y: 0.19 + Math.floor(i / 4) * 0.045 + 0.011 * Math.sin(phase),
+      z: 0.112 + 0.011 * Math.sin(phase),
+      phase,
+    }
+  }
+  const random = randomFor(seed, `${id}:swim`)
+  return {
+    x: (random() - 0.5) * (bounds.right - bounds.left) * 0.75,
+    y: (0.48 + random() * 0.36) * bounds.surface,
+    z: (random() - 0.5) * (bounds.front - bounds.back) * 0.7,
+    phase: random() * 2 * Math.PI,
+  }
 }
 
 function headingDelta(yaw: number, vx: number, vz: number) {

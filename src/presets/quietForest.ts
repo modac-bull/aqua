@@ -5,7 +5,8 @@ import { populateQuietForest, quietForestCatalog } from './quietForestModels'
 export const quietForestSeed = 42
 export const quietForest = {
   id: 'quiet-forest', name: '고요한 숲', preset: 'standard60', waterHeightMm: 330, seed: quietForestSeed,
-  layout: { terrain: quietForestTerrain, populate: populateQuietForest, catalog: quietForestCatalog },
+  catalog: quietForestCatalog,
+  layout: { terrain: quietForestTerrain, populate: populateQuietForest },
 } as const
 
 export const quietForestTank: TankDimensions = {

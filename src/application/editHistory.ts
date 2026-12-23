@@ -1,25 +1,28 @@
+import type { Fish } from '../contracts/generated/save-v1'
 import { moveItem, type PlacementItem as Item } from '../domain/tank/edit'
 import { checkLayout, type Collider } from '../domain/tank/layout'
 import type { Placement } from '../domain/tank/placement'
 import type { Terrain } from '../domain/tank/terrain'
 import { applyTerrainPatch, type TerrainPatch } from '../domain/tank/terrainBrush'
 
+type Entry = Item | Fish
 type ItemPatch = {
   kind: 'item'
-  list: 'hardscape' | 'plants'
+  list: 'hardscape' | 'plants' | 'fish'
   id: string
   index: number
-  before: Item | null
-  after: Item | null
+  before: Entry | null
+  after: Entry | null
 }
 type Command = { label: string, patches: readonly (ItemPatch | TerrainPatch)[] }
 type Validation = { result: ReturnType<typeof checkLayout>, obstacles: readonly Collider[] }
 
-function listOf(item: Item) {
+function listOf(item: Entry) {
+  if ('speciesId' in item) return 'fish'
   return 'kind' in item ? 'hardscape' : 'plants'
 }
 
-export function itemPatch(index: number, before: Item | null, after: Item | null): ItemPatch {
+export function itemPatch(index: number, before: Entry | null, after: Entry | null): ItemPatch {
   const item = before ?? after!
   return { kind: 'item', list: listOf(item), id: item.id, index, before, after }
 }
@@ -29,9 +32,10 @@ export function isRooted(item: Item) {
 }
 
 export function createEditHistory(
-  initial: { terrain: Terrain, items: readonly Item[], placements: readonly Placement[] },
+  initial: { terrain: Terrain, items: readonly Item[], placements: readonly Placement[], fish: readonly Fish[] },
   view: (item: Item) => Placement,
   obstacles: (placements: readonly Placement[]) => readonly Collider[],
+  previewFish: (fish: readonly Fish[], terrain: Terrain, obstacles: readonly Collider[]) => void,
 ) {
   const past: Command[] = []
   const future: Command[] = []
@@ -53,6 +57,7 @@ export function createEditHistory(
 
   function apply(patches: Command['patches'], reverse: boolean, terrain: Terrain = draft.terrain) {
     let items: Item[] | undefined
+    let fish: Fish[] | undefined
     for (const patch of reverse ? patches.slice().reverse() : patches) {
       if (patch.kind === 'terrain') {
         const next = applyTerrainPatch(terrain, patch, reverse)
@@ -63,21 +68,27 @@ export function createEditHistory(
       const { index, id, list } = patch
       const before = reverse ? patch.after : patch.before
       const after = reverse ? patch.before : patch.after
-      items ??= draft.items.slice()
+      const rows: Entry[] = list === 'fish' ? (fish ??= draft.fish.slice()) : (items ??= draft.items.slice())
       // 항목은 불변이므로 같은 참조여야 앞선 명령의 결과와 일치한다.
-      if (!Number.isInteger(index) || index < 0 || index > items.length) return false
-      if (before && (items[index] !== before || before.id !== id || listOf(before) !== list)) return false
+      if (!Number.isInteger(index) || index < 0 || index > rows.length) return false
+      if (before && (rows[index] !== before || before.id !== id || listOf(before) !== list)) return false
       if (after && (after.id !== id || listOf(after) !== list)) return false
-      if (!before && (!after || items.some(item => item.id === id))) return false
-      if (after) items.splice(index, before ? 1 : 0, after)
-      else items.splice(index, 1)
+      if (!before && (!after || (items ?? draft.items).some(item => item.id === id) ||
+          (fish ?? draft.fish).some(item => item.id === id))) return false
+      if (after) rows.splice(index, before ? 1 : 0, after)
+      else rows.splice(index, 1)
+    }
+    const placements = items ? items.map(view) : draft.placements
+    if (fish) {
+      previewFish(fish, terrain, items ? obstacles(placements) : draft.validation.obstacles)
+      draft.fish = fish
     }
     if (items) {
       draft.items = items
-      draft.placements = items.map(view)
+      draft.placements = placements
     }
+    if (items || terrain !== draft.terrain) checked = undefined
     draft.terrain = terrain
-    checked = undefined
     return true
   }
 

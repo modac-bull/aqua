@@ -56,9 +56,14 @@ async function readPlacements(page: Page) {
 }
 
 async function waitForModels(page: Page) {
-  // WebGL 초기화와 수조 배치가 끝난 뒤 각 위치에 모델이 붙었는지 검사한다.
-  await page.waitForFunction(() => !!window.observedScene?.getObjectByName('scenery')?.children.length)
-  await expect.poll(async () => (await readPlacements(page)).length).toBe(93)
+  // 임시 형상이 먼저 도착하더라도 나머지 배치까지 모두 연결된 프레임을 기다린다.
+  await page.waitForFunction(() => {
+    let count = 0
+    window.observedScene?.getObjectByName('scenery')?.traverse(model => {
+      if (model.type === 'Group' && model.name.endsWith('-a')) count++
+    })
+    return count === 93
+  })
 }
 
 async function waitForFish(page: Page, name = 'neon-tetra') {
@@ -919,7 +924,107 @@ test('새 세션의 수조 규격과 생물 수가 화면과 접근성 설명에
     expect(await slider.evaluate(el => el.getBoundingClientRect().bottom <= el.closest('aside')!.getBoundingClientRect().bottom)).toBe(true)
     await page.mouse.click(305, 258)
     await expect.poll(() => page.evaluate(() => Math.max(...window.testSession.terrain.grid.heightMm))).toBe(10)
+
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('물고기').click()
+    await button('추가').click()
+    await waitForFish(page)
+    await button('개체 삭제').click()
+    await button('실행 취소').click()
+    await button('적용').click()
+    await expect(page.getByRole('img')).toHaveAccessibleName('네온테트라 1마리가 헤엄치는 30cm 수조 정면')
+    await button('편집').click()
+    await button('물고기').click()
+    await page.getByRole('spinbutton', { name: '추가 수량' }).fill('127')
+    await button('추가').click()
+    await expect(button('추가')).toBeDisabled()
+    const panel = page.getByRole('complementary', { name: '물고기 편집' })
+    expect(await panel.evaluate(el => el.scrollHeight === el.clientHeight)).toBe(true)
+    await button('실행 취소').click()
+    await panel.getByRole('combobox', { name: '개체 선택' }).selectOption('f1')
+    await button('개체 삭제').click()
+    await button('적용').click()
+    await expect(page.getByRole('img')).toHaveAccessibleName('빈 30cm 수조 정면')
+    await page.waitForFunction(() => !window.observedScene?.getObjectByName('fish'))
+    expect(requests).toHaveLength(1)
   }
+})
+
+test('물고기 삭제·실행 취소와 수량 추가가 다른 개체의 자세와 렌더 자원을 유지한다', async ({ page }) => {
+  await freezeWater(page)
+  await page.setViewportSize({ width: 1000, height: 600 })
+  await page.goto('/')
+  await waitForFish(page)
+  await advanceWater(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const poses = () => page.evaluate(() => {
+    const body = window.observedScene!.getObjectByName('body') as InstancedMesh
+    const fins = window.observedScene!.getObjectByName('fins') as InstancedMesh
+    return {
+      id: body.uuid, count: fins.count,
+      matrices: Array.from(body.instanceMatrix.array.slice(0, body.count * 16)),
+    }
+  })
+  await page.mouse.move(120, 160)
+  await button('편집').click()
+  await advanceWater(page)
+  const before = await poses()
+  await expect(button('물고기')).toBeVisible()
+  await button('물고기').click()
+  const panel = page.getByRole('complementary', { name: '물고기 편집' })
+  const fish = panel.getByRole('combobox', { name: '개체 선택' })
+  await fish.selectOption('f4')
+  await expect(panel).toContainText('100%')
+  await advanceWater(page)
+  const point = await page.evaluate(async () => {
+    const scene = window.observedScene!
+    const marker = scene.getObjectByName('selected-fish')!
+    const center = marker.position.clone()
+    const camera = await new Promise<Camera>(resolve => {
+      const previous = scene.onAfterRender
+      scene.onAfterRender = function (...args) {
+        scene.onAfterRender = previous
+        previous.apply(this, args)
+        resolve(args[2])
+      }
+      window.waterTimeMs += 100
+    })
+    const p = center.clone().project(camera)
+    return { center: center.toArray(), x: (1 + p.x) * innerWidth / 2, y: (1 - p.y) * innerHeight / 2 }
+  })
+  expect(point.center.map(Math.fround)).toEqual(before.matrices.slice(60, 63))
+  await fish.selectOption('f1')
+  await page.mouse.click(point.x, point.y)
+  await expect(fish).toHaveValue('f4')
+  await button('개체 삭제').click()
+  await advanceWater(page)
+  const rest = before.matrices.slice()
+  rest.splice(3 * 16, 16)
+  expect(await poses()).toEqual({ ...before, count: 9, matrices: rest })
+  await button('실행 취소').click()
+  await advanceWater(page)
+  await expect(fish).toHaveValue('f4')
+  expect(await poses()).toEqual(before)
+  const quantity = panel.getByRole('spinbutton', { name: '추가 수량' })
+  await quantity.fill('119')
+  await expect(button('추가')).toBeDisabled()
+  await quantity.fill('3')
+  await button('추가').click()
+  await advanceWater(page)
+  const added = await poses()
+  expect(added.count).toBe(13)
+  expect(added.id).toBe(before.id)
+  expect(added.matrices.slice(0, 160)).toEqual(before.matrices)
+  await button('실행 취소').click()
+  await advanceWater(page)
+  expect(await poses()).toEqual(before)
+  await button('다시 실행').click()
+  await button('적용').click()
+  await expect(panel).toHaveCount(0)
+  await expect(page.getByRole('img')).toHaveAccessibleName('네온테트라 13마리가 헤엄치는 60cm 수조 정면')
+  await advanceWater(page)
+  expect(await poses()).toMatchObject({ id: before.id, count: 13 })
+  expect((await poses()).matrices).not.toEqual(added.matrices)
 })
 
 test('두 번 재시작해도 원본 모델과 배치, 렌더 자원 수가 유지된다', async ({ page }, info) => {
