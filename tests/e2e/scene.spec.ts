@@ -634,6 +634,40 @@ test('수초 84포기가 재질 3개를 공유하며 뿌리 위치를 유지한 
   expect(await read()).toEqual({ plants: 84, moving: 84, materials: 3 })
 })
 
+test('수초 84포기의 성장 형태가 달라져도 식재점과 돌·유목 부착점은 고정된다', async ({ page }, info) => {
+  await freezeWater(page)
+  await page.setViewportSize({ width: 1000, height: 600 })
+  const dev = info.project.name === 'dev'
+  let initial: Awaited<ReturnType<typeof readPlacements>> | undefined
+  let previous: Buffer | undefined
+  for (const growth of dev ? [0, 0.5, 1] : [0.5]) {
+    await page.goto(dev ? `/tests/e2e/scene.html?growth=${growth}` : '/')
+    await waitForModels(page)
+    await waitForFish(page)
+    await advanceWater(page)
+    const placements = await readPlacements(page)
+    initial ??= placements
+    expect(placements).toEqual(initial)
+    const plants = await page.evaluate(() => {
+      const weights: number[][] = []
+      const geometries = new Set()
+      window.observedScene!.getObjectByName('scenery')!.traverse(node => {
+        const mesh = node as Mesh
+        if (!mesh.morphTargetInfluences) return
+        weights.push(mesh.morphTargetInfluences)
+        geometries.add(mesh.geometry)
+      })
+      return { weights, count: geometries.size }
+    })
+    expect(plants.count).toBe(3)
+    const expected = growth === 0 ? [1, 0] : growth === 1 ? [0, 1] : [0, 0]
+    expect(plants.weights).toEqual(Array(84).fill(expected))
+    const frame = await captureTank(page.locator('canvas'), info.outputPath(`growth-${growth}.png`))
+    if (previous) expect(frame.equals(previous)).toBe(false)
+    previous = frame
+  }
+})
+
 test('열 마리의 몸통과 지느러미가 함께 움직이고 개발 모드에서만 유영을 끈다', async ({ page }, info) => {
   await freezeWater(page)
   const canvas = page.locator('canvas')

@@ -28,13 +28,48 @@ test('고요한 숲은 기준 장면 전체를 보존하고 저장 개체와 배
   expect(tank.plants.filter(plant => plant.parentId)).toHaveLength(5)
   expect(placements).toEqual([
     ...tank.hardscape.map(({ id, assetId, pose }) => ({ id, assetId, pose, parentId: null })),
-    ...tank.plants.map(({ id, assetId, pose, parentId }) => ({ id, assetId, pose, parentId })),
+    ...tank.plants,
   ])
   expect(tank.fish).toHaveLength(10)
   for (const fish of tank.fish) {
     expect(fish).toMatchObject({ speciesId: 'neon-tetra', ageSec: 0, satiety: 1, stress: 0 })
   }
   expect(swim.fish.map(fish => fish.id)).toEqual(tank.fish.map(fish => fish.id))
+})
+
+function withLeafGrowth(...growth: number[]) {
+  const { layout } = quietForest
+  return createSession({ ...quietForest, layout: { ...layout, populate(terrain, seed) {
+    const contents = layout.populate(terrain, seed)
+    const leaves = contents.plants.filter(plant => plant.parentId === 'wood1')
+    growth.forEach((value, i) => { leaves[i].growth = value })
+    return contents
+  } } })
+}
+
+test('수초별 성장도는 배치와 함께 복제되고 취소·복원·적용 후에도 유지된다', () => {
+  const session = withLeafGrowth(0, 0.5, 1)
+  const growth = (parent: string) => session.placements.filter(p => p.parentId === parent).map(p => p.growth)
+  expect(growth('wood1')).toEqual([0, 0.5, 1])
+  session.beginEdit()
+  expect(session.movePlacement('leaf1', 'rock1', [0.01, 0.03, 0])).toBe(true)
+  expect(session.placements.find(p => p.id === 'leaf1')?.growth).toBe(0)
+  session.cancelEdit()
+  expect(growth('wood1')).toEqual([0, 0.5, 1])
+  session.beginEdit()
+  const copy = session.duplicatePlacement('wood1')!
+  expect(growth(copy)).toEqual([0, 0.5, 1])
+  session.undo()
+  expect(growth(copy)).toEqual([])
+  session.redo()
+  expect(session.applyEdit()).toBe(true)
+  expect(session.snapshot().tank.plants.filter(p => p.parentId === copy).map(p => p.growth)).toEqual([0, 0.5, 1])
+})
+
+test('장면을 만들기 전에 범위 밖이거나 유한하지 않은 수초 성장도를 거부한다', () => {
+  for (const growth of [-0.01, 1.01, NaN, Infinity]) {
+    expect(() => withLeafGrowth(growth)).toThrow(/leaf1.*성장도/)
+  }
 })
 
 test.each(['nano30', 'standard60', 'wide90'] as const)('%s 빈 어항에는 배치와 유영 개체가 없다', preset => {

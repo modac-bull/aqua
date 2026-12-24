@@ -77,7 +77,9 @@ export function createSession(input: EmptyTankInput & { layout?: Layout, catalog
     const existing = views.get(item)
     if (existing) return existing
     const { id, assetId, pose } = item
-    const placement = { id, assetId, pose, parentId: 'parentId' in item ? item.parentId : null }
+    const placement = 'parentId' in item
+      ? { id, assetId, pose, parentId: item.parentId, growth: item.growth }
+      : { id, assetId, pose, parentId: null }
     views.set(item, placement)
     return placement
   }

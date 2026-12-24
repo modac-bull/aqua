@@ -16,9 +16,17 @@
       import { quietForest } from '../../src/presets/quietForest'
 
       const root = createRoot(document.querySelector('main'))
-      const session = createSession(new URLSearchParams(location.search).has('empty')
+      const params = new URLSearchParams(location.search)
+      const { layout } = quietForest
+      const session = createSession(params.has('empty')
         ? { id: 'empty', name: '빈 어항', preset: 'nano30', waterHeightMm: 270, seed: 0, catalog: quietForest.catalog }
-        : quietForest)
+        : { ...quietForest, layout: { ...layout, populate(terrain, seed) {
+          const contents = layout.populate(terrain, seed)
+          if (params.has('growth')) {
+            for (const plant of contents.plants) plant.growth = Number(params.get('growth'))
+          }
+          return contents
+        } } })
       window.testSession = session
       const tank = createElement(StrictMode, null, createElement(Aquarium, { session }))
       document.querySelector('#toggle').onclick = () => root.render(document.querySelector('canvas') ? null : tank)

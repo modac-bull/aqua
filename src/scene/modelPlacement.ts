@@ -11,13 +11,23 @@ export function setPlacementPose(node: Group, pose: Placement['pose']) {
   node.scale.setScalar(pose.scale)
 }
 
+// 원본 GLB가 성장도 0.5다. 양쪽 구간에서 각각 어린 잎과 성숙한 잎으로 보간한다.
+function setGrowth(node: Group, growth: number) {
+  const offset = growth * 2 - 1
+  node.traverse(mesh => {
+    if (!(mesh instanceof Mesh) || !mesh.morphTargetInfluences) return
+    mesh.morphTargetInfluences[0] = Math.max(0, -offset)
+    mesh.morphTargetInfluences[1] = Math.max(0, offset)
+  })
+}
+
 // 로딩 순서와 무관하게 부모의 좌표계를 먼저 만든다. 임시 모델도 이 좌표계를 쓴다.
 export function placeModels(
   root: Group, placements: readonly Placement[], nodes = new Map<string, Group>(),
   onCreate?: (node: Group, assetId: ModelId) => void,
 ) {
   const order = new Map<string, number>()
-  for (const { id, assetId, pose } of placements) {
+  for (const { id, assetId, pose, growth } of placements) {
     order.set(id, order.size)
     let node = nodes.get(id)
     if (!node || node.userData.assetId !== assetId) {
@@ -29,6 +39,10 @@ export function placeModels(
       onCreate?.(node, assetId)
     }
     setPlacementPose(node, pose)
+    if (growth !== node.userData.growth) {
+      node.userData.growth = growth
+      setGrowth(node, growth ?? 0.5)
+    }
   }
   for (const [id, node] of nodes) {
     if (order.has(id)) continue
@@ -78,7 +92,9 @@ export function createScenery(root: Group, catalog: ModelCatalog, phase: WaterPh
       })
       templates.set(assetId, model)
       for (const node of nodes.values()) {
-        if (node.userData.assetId === assetId) node.add(model.clone())
+        if (node.userData.assetId !== assetId) continue
+        node.add(model.clone())
+        if (node.userData.growth !== undefined) setGrowth(node, node.userData.growth)
       }
       invalidate()
     })

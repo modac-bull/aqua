@@ -1,5 +1,6 @@
 import type { Hardscape, Tank } from '../../contracts/generated/save-v1'
 import { maxFishCount } from '../fish/residents'
+import { isRatio } from './catalog'
 import { tankBounds, tankSizes } from './dimensions'
 import { createTerrain, type Terrain } from './terrain'
 
@@ -28,9 +29,10 @@ export function validateContents(tank: Tank, terrain: Terrain, catalog: Catalog)
     if (catalog.get(assetId)?.kind !== kind) throw new RangeError(`${id}에 맞는 자연물이 카탈로그에 없습니다. (${assetId})`)
     parents.add(id)
   }
-  for (const { id, assetId, parentId, pose } of tank.plants) {
+  for (const { id, assetId, parentId, pose, growth } of tank.plants) {
     const plant = catalog.get(assetId)
     if (plant?.kind !== 'plant') throw new RangeError(`${id}의 수초가 카탈로그에 없습니다. (${assetId})`)
+    if (!isRatio(growth)) throw new RangeError(`${id}의 성장도가 유효하지 않습니다.`)
     if (plant.attachment === 'surface') {
       if (parentId === null || !parents.has(parentId)) throw new RangeError(`${id}를 고정할 돌이나 유목이 없습니다.`)
     } else {
@@ -44,8 +46,7 @@ export function validateContents(tank: Tank, terrain: Terrain, catalog: Catalog)
   }
   for (const { id, speciesId, ageSec, satiety, stress } of tank.fish) {
     if (catalog.get(speciesId)?.kind !== 'fish') throw new RangeError(`${id}의 어종이 카탈로그에 없습니다. (${speciesId})`)
-    if (!Number.isSafeInteger(ageSec) || ageSec < 0 ||
-        ![satiety, stress].every(value => Number.isFinite(value) && value >= 0 && value <= 1)) {
+    if (!Number.isSafeInteger(ageSec) || ageSec < 0 || !isRatio(satiety) || !isRatio(stress)) {
       throw new RangeError(`${id}의 나이·포만감·스트레스가 유효하지 않습니다.`)
     }
   }

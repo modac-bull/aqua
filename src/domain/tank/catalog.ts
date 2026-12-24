@@ -30,7 +30,7 @@ export type FishModel = Readonly<{
 type Entry = PlacementModel | FishModel | Readonly<{ id: Fish['speciesId'], kind: 'fish', url: null }>
 export type ModelCatalog = ReadonlyMap<string, Entry>
 
-function isRatio(value: number) {
+export function isRatio(value: number) {
   return Number.isFinite(value) && value >= 0 && value <= 1
 }
 

@@ -2,9 +2,11 @@
 
 실사형 담수 어항을 꾸미고, 물고기가 그 공간에서 살아가는 모습을 감상하는 데스크톱 웹 게임.
 
-**현재 단계**  [M7 · P-020의 10분 관찰 결과](qa/acceptance.md)에 따라 MVP 진입 판정을 보류했다. 최종 에셋의 감상 검토와 [P-019 기준 장치 60분 실측](qa/performance.md)이 남았다. 이와 독립적으로 [E01 어항 도메인](tasks/mvp/E01.md), [E02 편집](tasks/mvp/E02.md), [E03-01 카탈로그부터 E03-03 어종 행동까지](tasks/mvp/E03.md) 구현했다. 진행표상 다음 작업은 [E03-04 성장 표현](tasks/mvp/E03.md)이다.
+**현재 단계**  [M7 · P-020의 10분 관찰 결과](qa/acceptance.md)에 따라 MVP 진입 판정을 보류했다. 최종 에셋의 감상 검토와 [P-019 기준 장치 60분 실측](qa/performance.md)이 남았다. 이와 독립적으로 [E01 어항 도메인](tasks/mvp/E01.md), [E02 편집](tasks/mvp/E02.md), [E03 콘텐츠와 개체](tasks/mvp/E03.md)를 구현했다. 진행표상 다음 작업은 [E04-01 고정 틱](tasks/mvp/E04.md)이다.
 
 [정면 장면](qa/captures/p018-1280x720.png)에서 네온테트라 10마리가 돌과 유목 사이를 헤엄치고 수초 84포기가 물결을 따라 흔들린다. [10초 영상](qa/captures/p013-sway.webm)에서 전경과 후경 수초의 움직임을 비교할 수 있다. 수조 내부 폭·깊이·높이는 60×30×36cm, 수위는 33cm다.
+
+[E03-04 성장 표현](tasks/mvp/E03.md)은 전경·줄기·활착 수초의 잎 크기와 수를 포기별 성장도에 맞춘다. [어린 잎(0)](qa/captures/e0304-young.png), [기본 장면(0.5)](qa/captures/e0304-middle.png), [성숙한 잎(1)](qa/captures/e0304-mature.png)에서 같은 식재점과 부착점을 비교할 수 있다. [성장 영상](qa/captures/e0304-growth.webm)은 검증을 위해 성장도를 직접 바꾼 장면이다. 시간·조명에 따른 성장량 계산은 [E04-03](tasks/mvp/E04.md)에서 연결한다.
 
 seed 42와 개체 ID로 [배치](src/presets/quietForestModels.ts)와 [군집의 초기 위치와 위상](src/domain/fish/swim.ts)을 재현한다. [군집 규칙](src/domain/fish/steering.ts)과 [장애물 회피](src/domain/fish/avoidance.ts)는 초당 30회 계산한다.
 

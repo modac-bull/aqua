@@ -14,5 +14,6 @@ export type Placement = Readonly<{
   assetId: ModelId
   // parentId가 있으면 부모 기준 로컬 좌표, 없으면 수조 기준 월드 좌표다.
   parentId: string | null
+  growth?: Plant['growth']
   pose: Readonly<{ positionM: XYZ, rotationXYZRad: XYZ, scale: number }>
 }>
