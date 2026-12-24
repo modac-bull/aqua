@@ -1,5 +1,6 @@
 import { randomFor } from '../random'
-import type { TankBounds } from '../tank/dimensions'
+import type { FishModel } from '../tank/catalog'
+import type { Terrain } from '../tank/terrain'
 import type { Motion } from './steering'
 
 export type SwimPose = {
@@ -10,9 +11,9 @@ export type SwimPose = {
   bend: number
 }
 
-export function initialSwimPose(seed: number, id: string, bounds: TankBounds) {
+export function initialSwimPose(seed: number, id: string, terrain: Terrain, species: FishModel) {
   // 고요한 숲의 기본 열 마리는 목록 순서가 바뀌어도 원래 정면 구도에서 출발한다.
-  if (/^f([1-9]|10)$/.test(id)) {
+  if (species.id === 'neon-tetra' && /^f([1-9]|10)$/.test(id)) {
     const i = Number(id.slice(1)) - 1
     const phase = 2 * Math.PI * ((seed * 0.137 + i * 0.618) % 1)
     return {
@@ -23,12 +24,14 @@ export function initialSwimPose(seed: number, id: string, bounds: TankBounds) {
     }
   }
   const random = randomFor(seed, `${id}:swim`)
-  return {
-    x: (random() - 0.5) * (bounds.right - bounds.left) * 0.75,
-    y: (0.48 + random() * 0.36) * bounds.surface,
-    z: (random() - 0.5) * (bounds.front - bounds.back) * 0.7,
-    phase: random() * 2 * Math.PI,
-  }
+  const { bounds } = terrain
+  const x = (random() - 0.5) * (bounds.right - bounds.left) * 0.75
+  const offset = random() - 0.5
+  const z = species.level === 'bottom' ? (0.5 + 0.3 * random()) * bounds.front
+    : (random() - 0.5) * (bounds.front - bounds.back) * 0.7
+  const y = species.level === 'bottom' ? terrain.heightAt(x, z) + 0.032
+    : (species.level + offset * 0.36) * bounds.surface
+  return { x, y, z, phase: random() * 2 * Math.PI }
 }
 
 function headingDelta(yaw: number, vx: number, vz: number) {

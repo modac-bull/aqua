@@ -68,9 +68,6 @@ export function createSession(input: EmptyTankInput & { layout?: Layout, catalog
     tank.plants = plants
     tank.fish = fish
     validateContents(tank, terrain, catalog)
-    for (const { speciesId } of fish) {
-      if (catalog.get(speciesId)?.url === null) throw new RangeError(`장면용 어종 모델이 없습니다. (${speciesId})`)
-    }
     items = [...hardscape, ...plants]
   }
 
@@ -94,7 +91,7 @@ export function createSession(input: EmptyTankInput & { layout?: Layout, catalog
   }
   let draft: EditDraft | undefined
   const obstacles = (items: readonly Placement[]) => placementObstacles(catalog, items)
-  const swim = createSwimPreview(tank.seed, terrain, obstacles(placements), tank.fish, () => !!draft)
+  const swim = createSwimPreview(tank.seed, terrain, obstacles(placements), tank.fish, catalog, () => !!draft)
   // 시작 ID는 삭제 후에도 예약하고 이후 발급한 번호는 편집 취소 시에도 되감지 않는다.
   const initialIds = new Set([tank.id, ...items.map(item => item.id), ...tank.fish.map(fish => fish.id)])
   const sequence = { copy: 0, f: 0 }

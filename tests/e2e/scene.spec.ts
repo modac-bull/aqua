@@ -950,6 +950,41 @@ test('새 세션의 수조 규격과 생물 수가 화면과 접근성 설명에
   }
 })
 
+test('세 어종을 섞어 추가하고 삭제·복원해도 어종별 모델과 수량이 일치한다', async ({ page }) => {
+  await freezeWater(page)
+  await page.setViewportSize({ width: 1000, height: 600 })
+  await page.goto('/')
+  await waitForFish(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const counts = () => page.evaluate(() => ['neon-tetra', 'guppy', 'corydoras'].map(id => {
+    const group = window.observedScene!.getObjectByName(id)
+    return group ? group.children.map(part => (part as InstancedMesh).count) : null
+  }))
+  expect(await counts()).toEqual([[10, 10], null, null])
+  await page.mouse.move(120, 160)
+  await button('편집').click()
+  await button('물고기').click()
+  const species = page.getByRole('combobox', { name: '어종' })
+  await species.selectOption('guppy')
+  await page.getByRole('spinbutton', { name: '추가 수량' }).fill('2')
+  await button('추가').click()
+  await species.selectOption('corydoras')
+  await button('추가').click()
+  await species.selectOption('guppy')
+  await button('추가').click()
+  await advanceWater(page)
+  await expect.poll(counts).toEqual([[10, 10], [3, 3], [1, 1]])
+  await page.getByRole('combobox', { name: '개체 선택' }).selectOption('f13')
+  await button('개체 삭제').click()
+  await advanceWater(page)
+  expect(await counts()).toEqual([[10, 10], [3, 3], [0, 0]])
+  await button('실행 취소').click()
+  await button('적용').click()
+  await advanceWater(page)
+  expect(await counts()).toEqual([[10, 10], [3, 3], [1, 1]])
+  await expect(page.getByRole('img')).toHaveAccessibleName('네온테트라 10마리, 구피 3마리, 코리도라스 1마리가 헤엄치는 60cm 수조 정면')
+})
+
 test('물고기 삭제·실행 취소와 수량 추가가 다른 개체의 자세와 렌더 자원을 유지한다', async ({ page }) => {
   await freezeWater(page)
   await page.setViewportSize({ width: 1000, height: 600 })

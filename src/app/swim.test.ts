@@ -7,13 +7,29 @@ import { createFishMover, fishRadius } from '../domain/fish/avoidance'
 import { placementObstacles } from '../domain/tank/layout'
 import { quietForest } from '../presets/quietForest'
 import { neonTetra } from '../presets/quietForestModels'
-import { createTetras } from '../scene/fish/tetraMesh'
+import { createSchoolMesh } from '../scene/fish/schoolMesh'
 import { disposeModel } from '../scene/models'
 import { createWaterClock } from '../scene/water/clock'
 
 const { terrain, placements, catalog } = createSession(quietForest)
 const obstacles = placementObstacles(catalog, placements)
 const start = () => createSession(quietForest).swim
+const speciesIds = ['neon-tetra', 'guppy', 'corydoras'] as const
+
+function school(species: typeof speciesIds[number] | 'mixed', seed: number = quietForest.seed) {
+  const session = createSession({ ...quietForest, seed })
+  if (species === 'neon-tetra') return session.swim
+  session.beginEdit()
+  if (species === 'mixed') {
+    expect(session.addFish('guppy', 4)).toBe(true)
+    expect(session.addFish('corydoras', 4)).toBe(true)
+  } else {
+    for (const { id } of session.fish) session.deleteFish(id)
+    expect(session.addFish(species, 10)).toBe(true)
+  }
+  expect(session.applyEdit()).toBe(true)
+  return session.swim
+}
 
 test('유목을 적용할 때 충돌한 개체의 두 보간 위치만 옮기고 새 충돌체를 계속 피한다', () => {
   const session = createSession(quietForest)
@@ -71,10 +87,11 @@ test('바닥이 수면 가까이 솟으면 막힌 자리 옆으로 옮기고 이
   }
 })
 
-test('20·30·60 FPS에서 60초마다 같은 1,800틱과 열 마리의 위치·속도·자세를 재현한다', () => {
-  function sample(hz: number) {
-    const swim = start()
+test.each(['neon-tetra', 'mixed'] as const)('%s 20·30·60 FPS에서 60초 뒤 같은 1,800틱과 위치·속도·자세를 재현한다', species => {
+  function sample(hz: 20 | 30 | 60) {
+    const swim = school(species)
     const clock = createWaterClock(swim.advance)
+    clock.setFrameRate(hz)
     for (let i = 0; i <= 60 * hz; i++) {
       if (clock.tick(i * 1000 / hz)) clock.advance()
     }
@@ -83,8 +100,8 @@ test('20·30·60 FPS에서 60초마다 같은 1,800틱과 열 마리의 위치·
     return swim.fish
   }
   const fish = sample(60)
-  expect(fish).toHaveLength(10)
-  expect(new Set(fish.map(item => item.current.phase % (2 * Math.PI))).size).toBe(10)
+  expect(fish).toHaveLength(species === 'mixed' ? 18 : 10)
+  expect(new Set(fish.map(item => item.current.phase % (2 * Math.PI))).size).toBe(fish.length)
   expect(sample(20)).toEqual(fish)
   expect(sample(30)).toEqual(fish)
 })
@@ -120,8 +137,9 @@ test.each([
   expect(quartile(0.75) - quartile(0.25)).toBeGreaterThan(3)
 })
 
-test.each([-1, 1])('앞쪽 모서리에서 뒤로 길게 밀리지 않고 돌아 나온다 (방향 %i)', side => {
-  const swim = start()
+const corners = speciesIds.flatMap(id => [-1, 1].map(side => ({ id, side })))
+test.each(corners)('$id 앞쪽 모서리에서 뒤로 길게 밀리지 않고 돌아 나온다 (방향 $side)', ({ id, side }) => {
+  const swim = school(id)
   const { previous, current } = swim.fish[0]
   Object.assign(current, {
     x: side * 0.274, y: 0.225, z: 0.124,
@@ -152,11 +170,12 @@ test('지형과 유목이 겹친 곳이나 각 충돌체 중심에서 시작해�
   }
 })
 
-test('표준 seed의 열 마리가 10분간 유한한 값을 유지하며 경계를 통과하거나 갇히지 않는다', () => {
-  const swim = start()
+test.each([...speciesIds, 'mixed'] as const)('%s 무리가 10분간 경계를 통과하거나 갇히지 않는다', species => {
+  const swim = school(species)
   const { left, right, back, front, surface } = terrain.bounds
   const anchors = swim.fish.map(({ current: { x, y, z } }) => ({ x, y, z, tick: 0 }))
   let minGap = Infinity
+  let nearest = Infinity
   let longest = 0
   for (let i = 1; i <= 18_000; i++) {
     swim.advance(Math.ceil(i * 1000 / 30) - Math.ceil((i - 1) * 1000 / 30))
@@ -164,6 +183,13 @@ test('표준 seed의 열 마리가 10분간 유한한 값을 유지하며 경계
       if (!Object.values(current).every(Number.isFinite)) throw new Error(`${i}번째 입력에서 비유한 값`)
       const { x, y, z } = current
       minGap = Math.min(minGap, x - left, right - x, z - back, front - z, surface - y, y - terrain.heightAt(x, z))
+      // 첫 1초간 초기 겹침을 푼 뒤에는 몸통 폭(최대 약 8mm)의 두 배를 기준으로 근접을 검사한다.
+      if (i >= 30) {
+        for (let j = 0; j < index; j++) {
+          const other = swim.fish[j].current
+          nearest = Math.min(nearest, Math.hypot(x - other.x, y - other.y, z - other.z))
+        }
+      }
       // 두 틱 사이의 보간 선분에서 구체 중심과 가장 가까운 점을 확인한다.
       const dx = x - p.x, dy = y - p.y, dz = z - p.z
       const length2 = dx * dx + dy * dy + dz * dz
@@ -180,6 +206,26 @@ test('표준 seed의 열 마리가 10분간 유한한 값을 유지하며 경계
   expect(swim.tick).toBe(18_000)
   expect(minGap).toBeGreaterThanOrEqual(fishRadius)
   expect(longest).toBeLessThan(5 * 30)
+  expect(nearest).toBeGreaterThan(0.016)
+})
+
+test('바닥에서 돌과 앞 유리 사이에 몰려도 5초 안에 다시 움직인다', () => {
+  // 42초 무렵 f15가 앞쪽 돌 옆에서 오래 멈췄던 경로를 재현한다.
+  const swim = school('corydoras', 120)
+  const fish = swim.fish.find(item => item.id === 'f15')!
+  let { x, y, z } = fish.current
+  let since = 0
+  for (let i = 1; i <= 1500; i++) {
+    swim.advance(Math.ceil(i * 1000 / 30) - Math.ceil((i - 1) * 1000 / 30))
+    const p = fish.current
+    if (Math.hypot(x - p.x, y - p.y, z - p.z) >= 0.005) {
+      x = p.x
+      y = p.y
+      z = p.z
+      since = i
+    }
+    expect(i - since).toBeLessThan(150)
+  }
 })
 
 test('잘못된 시간은 무시하고 긴 지연은 100ms로 제한하며 남은 시간을 이월한다', () => {
@@ -217,7 +263,7 @@ test('개체를 전부 지우고 한도까지 추가해도 몸통과 지느러�
   const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, '')
   const session = createSession(quietForest)
   const { swim } = session
-  const tetras = createTetras(scene, swim)
+  const tetras = createSchoolMesh(scene, swim, neonTetra)
   const body = tetras.group.getObjectByName('body') as InstancedMesh
   const fins = tetras.group.getObjectByName('fins') as InstancedMesh
   const buffer = body.instanceMatrix
@@ -240,13 +286,43 @@ test('개체를 전부 지우고 한도까지 추가해도 몸통과 지느러�
   disposeModel(scene)
 })
 
-test('GLB의 꼬리 기부는 몸과 겹치며 열 마리의 몸통과 지느러미는 같은 변환과 파형을 따른다', async () => {
+test('다른 어종 사이에 추가한 개체의 자세와 꼬리 위상을 같은 어종의 연속된 슬롯에 그린다', async () => {
+  const session = createSession({ ...quietForest, layout: undefined })
+  const { swim } = session
+  session.beginEdit()
+  for (const id of ['guppy', 'neon-tetra', 'corydoras', 'neon-tetra'] as const) {
+    expect(session.addFish(id, 1)).toBe(true)
+  }
   const data = await readFile('public' + neonTetra.url)
   const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, '')
-  const swim = start()
-  const tetras = createTetras(scene, swim)
-  const body = tetras.group.getObjectByName('body') as InstancedMesh
-  const fins = tetras.group.getObjectByName('fins') as InstancedMesh
+  const mesh = createSchoolMesh(scene, swim, neonTetra)
+  const body = mesh.group.getObjectByName('body') as InstancedMesh
+  const wave = body.geometry.getAttribute('swim')
+  const last = swim.fish[3].current
+  expect(body.count).toBe(2)
+  expect(wave.getX(1)).toBeCloseTo(last.phase)
+  session.deleteFish(swim.fish[1].id)
+  mesh.update()
+  expect(body.count).toBe(1)
+  expect(wave.getX(0)).toBeCloseTo(last.phase)
+  expect(Array.from(body.instanceMatrix.array.slice(12, 15))).toEqual([last.x, last.y, last.z].map(Math.fround))
+  session.cancelEdit()
+  mesh.update()
+  expect(body.count).toBe(0)
+  expect(swim.schools.size).toBe(0)
+  mesh.dispose()
+  disposeModel(scene)
+})
+
+test.each(speciesIds)('%s GLB는 꼬리까지 경계 안에 있고 몸통과 지느러미는 같은 변환과 파형을 따른다', async id => {
+  const species = catalog.get(id)
+  if (species?.kind !== 'fish' || !species.url) throw new Error(id)
+  const data = await readFile('public' + species.url)
+  const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, '')
+  const swim = school(id)
+  const mesh = createSchoolMesh(scene, swim, species)
+  const body = mesh.group.getObjectByName('body') as InstancedMesh
+  const fins = mesh.group.getObjectByName('fins') as InstancedMesh
   const wave = body.geometry.getAttribute('swim')
   expect(body.count).toBe(10)
   expect(fins.count).toBe(10)
@@ -265,24 +341,24 @@ test('GLB의 꼬리 기부는 몸과 겹치며 열 마리의 몸통과 지느러
   const rear = body.geometry.boundingBox!.min.x
   let overlap = false
   for (let i = 0; i < tail.count; i++) {
-    if (tail.getX(i) > rear && tail.getX(i) < -0.012 && Math.abs(tail.getY(i)) < 0.0005) overlap = true
+    if (tail.getX(i) > rear && tail.getX(i) < rear + 0.001 && Math.abs(tail.getY(i)) < 0.0005) overlap = true
   }
   expect(overlap).toBe(true)
   for (let i = 0; i < 240; i++) {
     swim.advance(50)
-    tetras.update()
+    mesh.update()
     expect(body.instanceMatrix.array).toEqual(fins.instanceMatrix.array)
     expect(wave.array.every(Number.isFinite)).toBe(true)
   }
   swim.advance(50)
-  tetras.update()
+  mesh.update()
   const pose = body.instanceMatrix.array.slice()
   const tailWave = wave.array.slice()
   swim.resetAccumulator()
-  tetras.update()
+  mesh.update()
   expect(body.instanceMatrix.array).toEqual(pose)
   expect(fins.instanceMatrix.array).toEqual(pose)
   expect(wave.array).toEqual(tailWave)
-  tetras.dispose()
+  mesh.dispose()
   disposeModel(scene)
 })

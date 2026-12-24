@@ -27,6 +27,14 @@ test('파일 경로와 충돌체가 잘못된 모델은 등록하지 않는다',
   expect(() => createCatalog([{ ...neonTetra, radiusM: Infinity }])).toThrow(/neon-tetra/)
 })
 
+test('선호 높이와 군집 강도에 유한한 0~1 비율만 등록한다', () => {
+  for (const value of [NaN, Infinity, -0.1, 1.01]) {
+    expect(() => createCatalog([{ ...neonTetra, level: value }])).toThrow(/neon-tetra/)
+    expect(() => createCatalog([{ ...neonTetra, schooling: value }])).toThrow(/neon-tetra/)
+  }
+  expect(() => createCatalog([{ ...neonTetra, level: 1, schooling: 0 }])).not.toThrow()
+})
+
 test('배치 모델의 기본 배율과 편집 범위는 SaveV1에 맞고 부착면은 식재 방식과 일치한다', () => {
   const { minimum, maximum } = schema.$defs.pose.properties.scale
   for (const model of catalog.values()) {
@@ -36,17 +44,18 @@ test('배치 모델의 기본 배율과 편집 범위는 SaveV1에 맞고 부착
   }
 })
 
-test('제공하는 GLB와 계약 전용 어종을 구분하고 SaveV1의 필수 ID를 모두 검사한다', async () => {
+test('SaveV1의 필수 ID와 세 어종의 장면 모델이 빌드 원본과 일치한다', async () => {
   expect([...catalog.keys()].sort()).toEqual([
     'anubias-a', 'carpet-a', 'corydoras', 'guppy', 'neon-tetra', 'rock-a', 'stem-a', 'wood-a',
   ])
   const urls = [...catalog.values()].flatMap(model => model.url ? [model.url] : [])
   const files = (await readdir('public/assets/models')).filter(file => file.endsWith('.glb'))
   expect(urls.sort()).toEqual(files.map(file => '/assets/models/' + file).sort())
-  expect(catalog.get('neon-tetra')).toMatchObject({ kind: 'fish', scale: 1, radiusM: fishRadius })
   expect(validateSaveV1(fixture, catalog).ok).toBe(true)
-  for (const speciesId of ['guppy', 'corydoras']) {
-    expect(catalog.get(speciesId)).toMatchObject({ kind: 'fish', url: null })
+  for (const speciesId of schema.$defs.fish.properties.speciesId.enum) {
+    expect(catalog.get(speciesId)).toMatchObject({
+      kind: 'fish', scale: 1, radiusM: fishRadius, url: `/assets/models/${speciesId}.glb`,
+    })
     const input = structuredClone(fixture)
     input.tank.fish[0].speciesId = speciesId
     expect(validateSaveV1(input, catalog).ok).toBe(true)
@@ -71,11 +80,11 @@ test('장면 구성 전에 누락된 모델과 잘못된 부착면, 모델이 �
   incomplete.delete('wood-a')
   expect(() => createSession({ ...quietForest, catalog: incomplete })).toThrow(/wood-a/)
   const contents = layout.populate(createSession(quietForest).terrain, quietForest.seed)
-  const start = () => createSession({ ...quietForest, layout: { ...layout, populate: () => contents } })
-  for (const speciesId of ['guppy', 'corydoras'] as const) {
-    contents.fish[0].speciesId = speciesId
-    expect(start).toThrow(speciesId)
-  }
+  const unavailable = new Map(catalog)
+  unavailable.set('guppy', { id: 'guppy', kind: 'fish', url: null })
+  const start = () => createSession({ ...quietForest, catalog: unavailable, layout: { ...layout, populate: () => contents } })
+  contents.fish[0].speciesId = 'guppy'
+  expect(start).toThrow(/guppy/)
   contents.fish[0].speciesId = 'neon-tetra'
   contents.plants[0].parentId = null
   expect(start).toThrow(/leaf1/)

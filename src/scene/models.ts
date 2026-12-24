@@ -1,20 +1,21 @@
 import { ConeGeometry, DodecahedronGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry, Texture } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import type { FishModel } from '../domain/tank/catalog'
 import type { ModelId } from '../domain/tank/placement'
 
-type AssetId = ModelId | 'neon-tetra'
+type AssetId = ModelId | FishModel['id']
 
 function placeholder(id: AssetId) {
   const model = new Group()
   model.name = `fallback:${id}`
-  if (id === 'neon-tetra') {
+  if (id === 'neon-tetra' || id === 'guppy' || id === 'corydoras') {
     const body = new Mesh(
       new SphereGeometry(1, 20, 12).scale(0.014, 0.005, 0.003),
-      new MeshStandardMaterial({ color: '#4cbfe2' }),
+      new MeshStandardMaterial({ color: id === 'guppy' ? '#f9b443' : id === 'corydoras' ? '#ded1aa' : '#4cbfe2' }),
     )
     const tail = new Mesh(
       new ConeGeometry(0.005, 0.01, 8, 5).rotateZ(-Math.PI / 2).scale(1, 1, 0.2).translate(-0.015, 0, 0),
-      new MeshStandardMaterial({ color: '#da5947' }),
+      new MeshStandardMaterial({ color: id === 'corydoras' ? '#403b34' : '#da5947' }),
     )
     body.name = 'body'
     tail.name = 'fins'

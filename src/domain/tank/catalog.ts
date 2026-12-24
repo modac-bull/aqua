@@ -15,13 +15,24 @@ type PlacementModel = Readonly<{
   | { kind: 'plant', attachment: 'ground' | 'surface' }
 )>
 
-type Species = Readonly<{ id: Fish['speciesId'], kind: 'fish' } & (
-  | { name: string, url: string, scale: 1, radiusM: number }
-  | { url: null }
-)>
+export type FishModel = Readonly<{
+  id: Fish['speciesId']
+  kind: 'fish'
+  name: string
+  url: string
+  scale: 1
+  radiusM: number
+  // 수위에 대한 선호 높이 비율 또는 지면 추종, 같은 어종을 따르는 정도(0~1).
+  level: number | 'bottom'
+  schooling: number
+}>
 
-type Entry = PlacementModel | Species
+type Entry = PlacementModel | FishModel | Readonly<{ id: Fish['speciesId'], kind: 'fish', url: null }>
 export type ModelCatalog = ReadonlyMap<string, Entry>
+
+function isRatio(value: number) {
+  return Number.isFinite(value) && value >= 0 && value <= 1
+}
 
 export function createCatalog(entries: readonly Entry[]): ModelCatalog {
   const catalog = new Map<string, Entry>()
@@ -32,8 +43,13 @@ export function createCatalog(entries: readonly Entry[]): ModelCatalog {
     if (entry.url !== null && entry.url !== `/assets/models/${id}.glb`) {
       throw new RangeError(`모델 경로와 ID가 다릅니다. (${id})`)
     }
-    if (entry.kind === 'fish' && entry.url !== null && (!Number.isFinite(entry.radiusM) || entry.radiusM <= 0)) {
-      throw new RangeError(`물고기의 충돌 반경을 확인하세요. (${id})`)
+    if (entry.kind === 'fish' && entry.url !== null) {
+      if (!Number.isFinite(entry.radiusM) || entry.radiusM <= 0) {
+        throw new RangeError(`물고기의 충돌 반경을 확인하세요. (${id})`)
+      }
+      if ((entry.level !== 'bottom' && !isRatio(entry.level)) || !isRatio(entry.schooling)) {
+        throw new RangeError(`선호 높이와 군집 강도를 확인하세요. (${id})`)
+      }
     }
     if (entry.kind === 'rock' || entry.kind === 'wood') {
       if (!Number.isFinite(entry.volumeL) || entry.volumeL <= 0 || !entry.spheresMm.length ||

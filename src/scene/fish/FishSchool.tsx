@@ -2,13 +2,13 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import type { Group } from 'three'
 import type { SwimPreview } from '../../application/swimPreview'
-import type { ModelCatalog } from '../../domain/tank/catalog'
+import type { FishModel } from '../../domain/tank/catalog'
 import { disposeModel, loadModel } from '../models'
-import { createTetras } from './tetraMesh'
+import { createSchoolMesh } from './schoolMesh'
 
-export function NeonTetras({ catalog, swim }: { catalog: ModelCatalog, swim: SwimPreview }) {
+export function FishSchool({ species, swim }: { species: FishModel, swim: SwimPreview }) {
   const ref = useRef<Group>(null)
-  const school = useRef<ReturnType<typeof createTetras> | null>(null)
+  const school = useRef<ReturnType<typeof createSchoolMesh> | null>(null)
   const invalidate = useThree(state => state.invalidate)
   useFrame(() => school.current?.update())
 
@@ -16,12 +16,11 @@ export function NeonTetras({ catalog, swim }: { catalog: ModelCatalog, swim: Swi
     const root = ref.current!
     const controller = new AbortController()
     let source: Group | undefined
-    const id = 'neon-tetra'
-    void loadModel(id, catalog.get(id)?.url ?? undefined, controller.signal).then(model => {
+    void loadModel(species.id, species.url, controller.signal).then(model => {
       if (!model) return
       if (controller.signal.aborted) return disposeModel(model)
       source = model
-      school.current = createTetras(model, swim)
+      school.current = createSchoolMesh(model, swim, species)
       root.add(school.current.group)
       invalidate()
     })
@@ -32,6 +31,6 @@ export function NeonTetras({ catalog, swim }: { catalog: ModelCatalog, swim: Swi
       school.current = null
       if (source) disposeModel(source)
     }
-  }, [catalog, swim, invalidate])
-  return <group name="fish" ref={ref} />
+  }, [species, swim, invalidate])
+  return <group ref={ref} />
 }

@@ -72,8 +72,11 @@ test('수량 추가는 명령 한 건이며 취소·분기·복제 후에도 ID�
 })
 
 test('빈 어항의 추가 한도는 SaveV1과 일치하고 잘못된 수량·어종은 초안과 이력을 바꾸지 않는다', () => {
+  const catalog = new Map(quietForest.catalog)
+  catalog.set('guppy', { id: 'guppy', kind: 'fish', url: null })
+  catalog.delete('corydoras')
   const session = createSession({
-    id: 'f1', name: '빈 어항', preset: 'nano30', waterHeightMm: 270, seed: 0, catalog: quietForest.catalog,
+    id: 'f1', name: '빈 어항', preset: 'nano30', waterHeightMm: 270, seed: 0, catalog,
   })
   const limit = schema.$defs.tank.properties.fish.maxItems
   session.beginEdit()

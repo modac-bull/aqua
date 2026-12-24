@@ -4,7 +4,7 @@ import type { SwimPreview } from '../application/swimPreview'
 import type { Terrain } from '../domain/tank/terrain'
 import type { TerrainBrush } from '../domain/tank/terrainBrush'
 import { FishInput } from './fish/FishInput'
-import { NeonTetras } from './fish/NeonTetras'
+import { FishSchool } from './fish/FishSchool'
 import { PlacementInput, type PlacementActions } from './PlacementInput'
 import { RenderStats } from './RenderStats'
 import { Scenery, type SceneryProps } from './Scenery'
@@ -74,10 +74,11 @@ export class TestScene extends Component<SceneProps> {
     const { terrain, swim, placements, catalog, editor, tool } = this.props
     const editing = !!editor
     const widthCm = Math.round((terrain.bounds.right - terrain.bounds.left) * 100)
-    const hasFish = showFish && swim.hasSchool
+    const schools = showFish ? [...swim.schools] : []
+    const hasFish = schools.length > 0
     const hasScenery = placements.length > 0
     const animated = showRipples || showCaustics || showBubbles || hasFish || (showSway && hasScenery)
-    const description = hasFish ? `네온테트라 ${swim.fish.length}마리가 헤엄치는`
+    const description = hasFish ? schools.map(([model, count]) => `${model.name} ${count}마리`).join(', ') + '가 헤엄치는'
       : hasScenery ? '수초 사이로 모래길이 이어지는' : '빈'
     return (
       <>
@@ -102,7 +103,9 @@ export class TestScene extends Component<SceneProps> {
           <TerrainMesh key={terrain.grid.cols + 'x' + terrain.grid.rows} terrain={terrain}
             causticPhase={showCaustics ? this.water.phase : undefined} />
           {showBubbles && <Bubbles terrain={terrain} phase={this.water.phase} />}
-          {hasFish && <NeonTetras catalog={catalog} swim={swim} />}
+          {hasFish && <group name="fish">
+            {schools.map(([species]) => <FishSchool key={species.id} species={species} swim={swim} />)}
+          </group>}
           <WaterMotion
             clock={this.water} fps={this.props.quality.fps} animated={animated || editing}
             onResume={hasFish ? swim.resetAccumulator : undefined}

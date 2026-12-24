@@ -3,7 +3,7 @@ import type { Motion } from './steering'
 
 export type Sphere = Readonly<{ x: number, y: number, z: number, radius: number }>
 
-// 꼬리 변형까지 포함한 네온테트라의 회전 반경(m).
+// 꼬리 변형까지 포함해 세 어종에 공통으로 적용하는 회전 반경(m).
 export const fishRadius = 0.022
 export const swimHz = 30
 const lookAhead = 0.45

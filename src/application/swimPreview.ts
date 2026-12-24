@@ -1,44 +1,63 @@
 import type { Fish } from '../contracts/generated/save-v1'
 import { createFishMover, fishRadius, swimHz as hz, type Sphere } from '../domain/fish/avoidance'
 import { maxFishCount } from '../domain/fish/residents'
-import { explore, flock, schoolPhase } from '../domain/fish/steering'
+import { schoolPhase, steer } from '../domain/fish/steering'
 import { advancePose, initialSwimPose, limitSlip } from '../domain/fish/swim'
+import type { FishModel, ModelCatalog } from '../domain/tank/catalog'
 import type { Terrain } from '../domain/tank/terrain'
 
-const maxAcceleration = 0.24
 const poseKeys = ['x', 'y', 'z', 'yaw', 'pitch', 'phase', 'amplitude', 'bend'] as const
 
 export function createSwimPreview(
-  seed: number, terrain: Terrain, obstacles: readonly Sphere[], residents: readonly Fish[], isEditing: () => boolean,
+  seed: number, terrain: Terrain, obstacles: readonly Sphere[], residents: readonly Fish[],
+  catalog: ModelCatalog, isEditing: () => boolean,
 ) {
   let move = createFishMover(terrain, obstacles)
   // 초안과 이력에 남은 같은 개체는 삭제 전의 두 보간 위치를 그대로 쓴다.
   const motions = new WeakMap<Fish, ReturnType<typeof spawn>>()
-  function spawn(fish: Fish, place: typeof move) {
-    const { id } = fish
+  function spawn(fish: Fish, place: typeof move, ground: Terrain) {
+    const { id, speciesId } = fish
+    const species = catalog.get(speciesId)
+    if (species?.kind !== 'fish' || species.url === null) throw new RangeError(`장면용 어종 모델이 없습니다. (${speciesId})`)
     const previous = {
-      ...initialSwimPose(seed, id, terrain.bounds),
+      ...initialSwimPose(seed, id, ground, species),
       vx: 0.055, vy: 0, vz: 0,
       yaw: 0, pitch: 0, amplitude: 0.002, bend: 0,
     }
     if (!place(previous, 0)) throw new RangeError('물고기가 헤엄칠 수 있는 공간이 없습니다.')
-    const motion = { id, previous, current: { ...previous }, phase: previous.phase }
+    const anchor = { x: previous.x, y: previous.y, z: previous.z, ticks: 0 }
+    const motion = { id, species, previous, current: { ...previous }, phase: previous.phase, anchor }
     motions.set(fish, motion)
     return motion
   }
-  let fish = residents.map(item => spawn(item, move))
+  let fish = residents.map(item => spawn(item, move, terrain))
   let preview: typeof fish | undefined
-  let snapshot = fish.map(item => item.previous)
+  const schools = new Map<FishModel, number>()
   let tick = 0
   let remainder = 0
 
+  function countSchools() {
+    // 편집 중에는 마지막 개체를 지워도 실행 취소에 쓸 모델을 유지한다.
+    if (preview) {
+      for (const species of schools.keys()) schools.set(species, 0)
+    } else schools.clear()
+    for (const { species } of preview ?? fish) schools.set(species, (schools.get(species) ?? 0) + 1)
+  }
+  countSchools()
+
   function previewFish(residents: readonly Fish[], terrain: Terrain, obstacles: readonly Sphere[]) {
     let place: typeof move | undefined
-    preview = residents.map(item => motions.get(item) ?? spawn(item, place ??= createFishMover(terrain, obstacles)))
+    preview = residents.map(item => motions.get(item) ?? spawn(item, place ??= createFishMover(terrain, obstacles), terrain))
+    countSchools()
   }
 
-  function applyLayout(terrain: Terrain, obstacles: readonly Sphere[]) {
-    const next = createFishMover(terrain, obstacles)
+  function cancelPreview() {
+    preview = undefined
+    countSchools()
+  }
+
+  function applyLayout(ground: Terrain, nextObstacles: readonly Sphere[]) {
+    const next = createFishMover(ground, nextObstacles)
     const changes = []
     for (const { previous, current } of preview ?? fish) {
       const a = { ...previous }
@@ -54,10 +73,11 @@ export function createSwimPreview(
       Object.assign(current, { x, y, z })
     }
     move = next
+    terrain = ground
+    obstacles = nextObstacles
     if (preview) {
       fish = preview
-      preview = undefined
-      snapshot = fish.map(item => item.previous)
+      cancelPreview()
     }
     return true
   }
@@ -68,16 +88,8 @@ export function createSwimPreview(
     const time = tick / hz
     const school = schoolPhase(time, seed)
     for (let i = 0; i < fish.length; i++) {
-      const { previous: p, current: c, phase } = fish[i]
-      const ax = flock(snapshot, i, 'x') + explore(p, 'x', time, phase, school)
-      const ay = flock(snapshot, i, 'y') + explore(p, 'y', time, phase, school)
-      const az = flock(snapshot, i, 'z') + explore(p, 'z', time, phase, school)
-      const dt = maxAcceleration / Math.max(maxAcceleration, Math.hypot(ax, ay, az)) / hz
-      c.vx = p.vx + ax * dt
-      c.vz = p.vz + az * dt
-      // 수평으로 감속해 돌아설 때 수직으로 곤두서지 않도록 한다.
-      const rise = 0.45 * Math.hypot(c.vx, c.vz)
-      c.vy = Math.max(-rise, Math.min(rise, p.vy + ay * dt))
+      const { previous: p, current: c } = fish[i]
+      steer(fish, i, time, school, terrain, obstacles)
       limitSlip(p, c)
       move(c, 1 / hz)
       advancePose(c, c.vx, c.vy, c.vz, 1 / hz)
@@ -105,10 +117,9 @@ export function createSwimPreview(
   }
 
   return {
-    advance, resetAccumulator, applyLayout, previewFish, capacity: maxFishCount, radius: fishRadius,
-    cancelPreview() { preview = undefined },
+    advance, resetAccumulator, applyLayout, previewFish, cancelPreview, capacity: maxFishCount, radius: fishRadius,
     get fish() { return preview ?? fish },
-    get hasSchool() { return fish.length > 0 || preview !== undefined },
+    get schools(): ReadonlyMap<FishModel, number> { return schools },
     get tick() { return tick },
     get alpha() { return remainder / 1000 },
   }

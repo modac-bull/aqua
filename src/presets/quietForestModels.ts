@@ -8,6 +8,7 @@ import type { Terrain } from '../domain/tank/terrain'
 
 export const neonTetra = {
   id: 'neon-tetra', kind: 'fish', name: '네온테트라', url: '/assets/models/neon-tetra.glb', scale: 1, radiusM: fishRadius,
+  level: 2 / 3, schooling: 1,
 } as const
 
 export const quietForestCatalog = createCatalog([
@@ -40,9 +41,14 @@ export const quietForestCatalog = createCatalog([
     url: '/assets/models/anubias-a.glb', scale: placementScale,
   },
   neonTetra,
-  // SaveV1에서 지원하는 어종이지만 아직 장면에 사용할 모델은 없다.
-  { id: 'guppy', kind: 'fish', url: null },
-  { id: 'corydoras', kind: 'fish', url: null },
+  {
+    id: 'guppy', kind: 'fish', name: '구피', url: '/assets/models/guppy.glb', scale: 1, radiusM: fishRadius,
+    level: 0.82, schooling: 0.22,
+  },
+  {
+    id: 'corydoras', kind: 'fish', name: '코리도라스', url: '/assets/models/corydoras.glb', scale: 1, radiusM: fishRadius,
+    level: 'bottom', schooling: 0.16,
+  },
 ])
 
 export function populateQuietForest(terrain: Terrain, seed: number): TankContents {
