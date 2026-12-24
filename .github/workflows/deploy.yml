@@ -1,0 +1,23 @@
+name: Cloudflare Pages 배포
+# main은 프로덕션(aqua-b5e.pages.dev), develop은 개발용(develop.aqua-b5e.pages.dev)으로 올라간다.
+on:
+  push:
+    branches: [main, develop]
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npm run typecheck && npm run test
+      - run: npm run build
+      - run: npx wrangler@4 pages deploy dist --project-name aqua --branch "$GITHUB_REF_NAME"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
